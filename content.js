@@ -1,26 +1,22 @@
 (() => {
-  const ROOT_ID = "cf-live-rating-graph";
+  const ROOT_ID = "zenith-live-graph";
   if (document.getElementById(ROOT_ID)) return;
 
-  const contestMatch = location.pathname.match(/\/contest\/(\d+)/);
-  if (!contestMatch) return;
-  const contestId = contestMatch[1];
-  const REFRESH_MS = 60_000;
+  const match = location.pathname.match(/\/contest\/(\d+)/);
+  if (!match) return;
+  const contestId = match[1];
+  const POLL_MS = 60_000;
 
   const root = document.createElement("section");
   root.id = ROOT_ID;
   root.innerHTML = `
-    <div class="cf-live-head">
-      <div><div class="cf-live-eyebrow">LIVE CONTEST TRACKER</div><h2>Rating prediction</h2></div>
-      <button class="cf-live-collapse" type="button" aria-label="Collapse graph">−</button>
-    </div>
-    <div class="cf-live-controls">
-      <label for="cf-live-handle">Codeforces handle</label>
-      <div class="cf-live-input-row"><input id="cf-live-handle" autocomplete="username" placeholder="Enter your handle"><button id="cf-live-save" type="button">Track</button></div>
-    </div>
-    <div class="cf-live-stats"><div><span>Predicted change</span><strong id="cf-live-delta">—</strong></div><div><span>Current rank</span><strong id="cf-live-rank">—</strong></div><div><span>Current rating</span><strong id="cf-live-rating">—</strong></div></div>
-    <div class="cf-live-chart-wrap"><canvas id="cf-live-chart" aria-label="Predicted rating over contest time"></canvas><div id="cf-live-empty">Enter your handle to start tracking.</div></div>
-    <div class="cf-live-footer"><span id="cf-live-status">Waiting for handle</span><span>Prediction · updates every minute</span></div>`;
+    <header class="zenith-head">
+      <div><h2>Live Ratings Graph</h2><p id="zenith-subtitle">Your predicted rating during this contest</p></div>
+      <button class="zenith-collapse" type="button" aria-label="Collapse graph">−</button>
+    </header>
+    <div class="zenith-connect"><span id="zenith-account">Checking Codeforces account…</span><a id="zenith-login" class="zenith-login" href="#">Connect Codeforces</a></div>
+    <div class="zenith-chart-wrap"><canvas id="zenith-chart" aria-label="Predicted live Codeforces rating by contest minute"></canvas><div id="zenith-empty">The graph will start when the contest begins.</div></div>
+    <footer class="zenith-foot"><span id="zenith-status">Waiting for contest</span><span id="zenith-current">—</span></footer>`;
 
   const anchor = document.querySelector(".datatable");
   if (anchor?.parentElement) anchor.parentElement.insertBefore(root, anchor);
@@ -28,38 +24,45 @@
   if (!root.isConnected) return;
 
   const $ = (selector) => root.querySelector(selector);
-  const handleInput = $("#cf-live-handle");
-  const status = $("#cf-live-status");
-  const history = [];
+  const canvas = $("#zenith-chart");
+  const status = $("#zenith-status");
+  let history = [];
+  let handle = "";
+  let ratings = null;
+  let nextPoll = 0;
+  let contest = null;
   let busy = false;
 
-  chrome.storage.local.get([`cf-live-handle-${contestId}`], (saved) => {
-    const savedHandle = saved[`cf-live-handle-${contestId}`];
-    if (savedHandle) handleInput.value = savedHandle;
-    else {
-      const profileLink = document.querySelector('#header a[href^="/profile/"]');
-      if (profileLink) handleInput.value = decodeURIComponent(profileLink.pathname.split("/").pop());
-    }
-    if (handleInput.value.trim()) refresh();
-  });
+  const profileHandle = getSignedInHandle();
+  handle = profileHandle;
+  if (handle) {
+    chrome.storage.local.get([historyKey()], (saved) => {
+      history = saved[historyKey()] || [];
+      drawChart(history, contest?.durationSeconds || 7200);
+      update();
+    });
+  } else {
+    $("#zenith-account").textContent = "Sign in to Codeforces to track your account.";
+    const returnTo = `${location.pathname}${location.search}${location.hash}`;
+    $("#zenith-login").href = `https://codeforces.com/enter?back=${encodeURIComponent(returnTo)}`;
+    $("#zenith-empty").textContent = "Sign in to Codeforces, then the graph will start when the contest begins.";
+    update();
+  }
+  if (handle) {
+    $("#zenith-account").textContent = `Connected as ${handle}`;
+    $("#zenith-login").hidden = true;
+  }
 
-  $("#cf-live-save").addEventListener("click", () => {
-    const handle = handleInput.value.trim();
-    if (!handle) return;
-    chrome.storage.local.set({ [`cf-live-handle-${contestId}`]: handle });
-    history.length = 0;
-    refresh();
+  $(".zenith-collapse").addEventListener("click", (event) => {
+    root.classList.toggle("zenith-collapsed");
+    event.currentTarget.textContent = root.classList.contains("zenith-collapsed") ? "+" : "−";
   });
-  handleInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") $("#cf-live-save").click();
-  });
-  $(".cf-live-collapse").addEventListener("click", (event) => {
-    root.classList.toggle("cf-live-collapsed");
-    event.currentTarget.textContent = root.classList.contains("cf-live-collapsed") ? "+" : "−";
-  });
-  setInterval(refresh, REFRESH_MS);
+  window.addEventListener("resize", () => drawChart(history, contest?.durationSeconds || 7200));
 
   async function api(method, params = "") {
+    const wait = Math.max(0, nextPoll - Date.now());
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    nextPoll = Date.now() + 2100;
     const response = await fetch(`https://codeforces.com/api/${method}?${params}`, { credentials: "omit" });
     if (!response.ok) throw new Error(`Codeforces API returned ${response.status}`);
     const payload = await response.json();
@@ -67,56 +70,84 @@
     return payload.result;
   }
 
-  async function refresh() {
-    const handle = handleInput.value.trim();
-    if (!handle || busy) return;
+  async function update() {
+    if (busy) return;
     busy = true;
-    status.textContent = "Updating standings…";
     try {
-      const [standings, ratedUsers] = await Promise.all([
-        api("contest.standings", `contestId=${contestId}`),
-        api("user.ratedList", `contestId=${contestId}`)
-      ]);
-      const ratingByHandle = new Map(ratedUsers.map((user) => [user.handle.toLowerCase(), user.rating]));
-      const contestants = standings.rows
+      const result = await api("contest.standings", `contestId=${contestId}`);
+      contest = result.contest;
+      const now = Date.now();
+      const start = contest.startTimeSeconds * 1000;
+      const end = start + contest.durationSeconds * 1000;
+      if (now < start) {
+        status.textContent = `Starts ${new Date(start).toLocaleString()}`;
+        window.setTimeout(update, Math.min(POLL_MS, Math.max(1000, start - now)));
+        return;
+      }
+      if (now > end && history.length) {
+        status.textContent = "Contest finished · final live estimate shown";
+        return;
+      }
+      if (!handle) {
+        status.textContent = "Sign in to Codeforces to start tracking";
+        window.setTimeout(update, POLL_MS);
+        return;
+      }
+
+      if (!ratings) {
+        const rated = await api("user.ratedList", `contestId=${contestId}`);
+        ratings = new Map(rated.map((user) => [user.handle.toLowerCase(), user.rating]));
+      }
+      const rows = result.rows
         .filter((row) => row.party.participantType === "CONTESTANT" && row.party.members?.length)
         .map((row) => ({
           handle: row.party.members[0].handle,
+          rank: row.rank,
           score: row.points,
           penalty: row.penalty,
-          rating: ratingByHandle.get(row.party.members[0].handle.toLowerCase()) ?? 0
-        }));
-      contestants.sort((a, b) => b.score - a.score || a.penalty - b.penalty);
-      const rank = contestants.findIndex((row) => row.handle.toLowerCase() === handle.toLowerCase());
-      if (rank < 0) throw new Error("Handle is not in the public official standings yet.");
+          rating: ratings.get(row.party.members[0].handle.toLowerCase()) || 0
+        }))
+        .sort((a, b) => a.rank - b.rank || b.score - a.score || a.penalty - b.penalty);
+      const rank = rows.findIndex((row) => row.handle.toLowerCase() === handle.toLowerCase());
+      if (rank < 0) throw new Error("Your handle is not in the public official standings yet.");
 
-      const predictedDelta = predictDelta(contestants, rank);
-      const currentRating = contestants[rank].rating;
-      const elapsed = Math.max(0, Math.floor((Date.now() / 1000) - standings.contest.startTimeSeconds));
-      history.push({ elapsed, rating: currentRating + predictedDelta });
-      if (history.length > 180) history.shift();
-      $("#cf-live-delta").textContent = `${predictedDelta >= 0 ? "+" : ""}${predictedDelta}`;
-      $("#cf-live-delta").className = predictedDelta >= 0 ? "cf-live-positive" : "cf-live-negative";
-      $("#cf-live-rank").textContent = `${rank + 1} / ${contestants.length}`;
-      $("#cf-live-rating").textContent = currentRating ? currentRating : "Unrated";
-      $("#cf-live-empty").hidden = true;
-      drawChart(history, standings.contest.durationSeconds);
-      const updateTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      status.textContent = `Updated ${updateTime}`;
+      const currentRating = rows[rank].rating;
+      const delta = estimateDelta(rows, rank);
+      const elapsed = Math.max(0, Math.min(contest.durationSeconds, Math.floor(now / 1000 - contest.startTimeSeconds)));
+      if (!history.length) history.push({ elapsed: 0, rating: currentRating });
+      const point = { elapsed, rating: currentRating + delta };
+      if (history.at(-1)?.elapsed === elapsed) history[history.length - 1] = point;
+      else history.push(point);
+      if (history.length > 240) history.shift();
+      chrome.storage.local.set({ [historyKey()]: history });
+      $("#zenith-empty").hidden = history.length > 0;
+      $("#zenith-current").textContent = `${currentRating + delta} predicted · ${delta >= 0 ? "+" : ""}${delta}`;
+      $("#zenith-subtitle").textContent = `${handle} · estimated rating, updates each minute`;
+      status.textContent = now >= end ? "Contest finished · final live estimate shown" : `Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      drawChart(history, contest.durationSeconds);
+      if (now < end) window.setTimeout(update, POLL_MS);
     } catch (error) {
       status.textContent = error.message;
+      window.setTimeout(update, POLL_MS);
     } finally {
       busy = false;
     }
   }
 
-  function predictDelta(rows, userRank) {
-    // Estimate performance from the expected rank of every rated official contestant.
-    // Codeforces' published model maps performance to expected rank with an Elo curve.
-    const rated = rows.filter((row) => row.rating > 0);
+  function getSignedInHandle() {
+    const link = document.querySelector('#header a[href^="/profile/"]');
+    return link ? decodeURIComponent(link.pathname.split("/").pop()) : "";
+  }
+
+  function historyKey() {
+    return `zenith-history-${contestId}-${handle.toLowerCase()}`;
+  }
+
+  function estimateDelta(rows, userRank) {
     const target = rows[userRank];
-    const actualRank = userRank + 1;
+    const rated = rows.filter((row) => row.rating > 0);
     if (!target.rating) return 0;
+    const actualRank = target.rank || userRank + 1;
     const expectedRank = (performance) => 1 + rated.reduce((sum, row) => {
       if (row.handle.toLowerCase() === target.handle.toLowerCase()) return sum;
       return sum + 1 / (1 + 10 ** ((performance - row.rating) / 400));
@@ -132,43 +163,62 @@
   }
 
   function drawChart(points, duration) {
-    const canvas = $("#cf-live-chart");
-    const rect = canvas.getBoundingClientRect();
-    const scale = window.devicePixelRatio || 1;
-    canvas.width = Math.max(320, rect.width * scale);
-    canvas.height = 190 * scale;
     const ctx = canvas.getContext("2d");
-    ctx.scale(scale, scale);
-    const width = canvas.width / scale;
-    const height = canvas.height / scale;
-    const pad = { left: 42, right: 12, top: 14, bottom: 26 };
-    const values = points.map((point) => point.rating);
-    const min = Math.floor((Math.min(...values) - 20) / 50) * 50;
-    const max = Math.ceil((Math.max(...values) + 20) / 50) * 50 || min + 100;
-    const x = (seconds) => pad.left + Math.min(1, seconds / Math.max(duration, 1)) * (width - pad.left - pad.right);
-    const y = (value) => pad.top + (max - value) / Math.max(1, max - min) * (height - pad.top - pad.bottom);
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const width = Math.max(320, rect.width);
+    const height = 360;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    ctx.font = "11px system-ui, sans-serif";
-    ctx.lineWidth = 1;
-    for (let i = 0; i <= 3; i += 1) {
-      const value = min + ((max - min) * i) / 3;
-      const yPos = y(value);
-      ctx.strokeStyle = "rgba(148,163,184,.15)";
-      ctx.beginPath(); ctx.moveTo(pad.left, yPos); ctx.lineTo(width - pad.right, yPos); ctx.stroke();
-      ctx.fillStyle = "#94a3b8"; ctx.fillText(Math.round(value), 2, yPos + 4);
+    if (!points.length) return;
+
+    const pad = { left: 55, right: 16, top: 18, bottom: 42 };
+    let min = Math.floor((Math.min(...points.map((point) => point.rating)) - 20) / 10) * 10;
+    let max = Math.ceil((Math.max(...points.map((point) => point.rating)) + 20) / 10) * 10;
+    if (max - min < 50) { const center = (max + min) / 2; min = Math.floor((center - 25) / 10) * 10; max = min + 50; }
+    const x = (seconds) => pad.left + seconds / Math.max(1, duration) * (width - pad.left - pad.right);
+    const y = (rating) => pad.top + (max - rating) / (max - min) * (height - pad.top - pad.bottom);
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    const steps = 4;
+    for (let i = 0; i <= steps; i += 1) {
+      const value = min + ((max - min) * i) / steps;
+      const yy = y(value);
+      ctx.strokeStyle = "#e6e6e6";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad.left, yy); ctx.lineTo(width - pad.right, yy); ctx.stroke();
+      ctx.fillStyle = "#444";
+      ctx.fillText(String(Math.round(value)), pad.left - 9, yy);
     }
-    ctx.strokeStyle = "#a3e635";
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#333";
+    ctx.beginPath(); ctx.moveTo(pad.left, pad.top); ctx.lineTo(pad.left, height - pad.bottom); ctx.lineTo(width - pad.right, height - pad.bottom); ctx.stroke();
+    const durationMinutes = Math.ceil(duration / 60);
+    const tickCount = Math.min(6, Math.max(2, Math.floor((width - pad.left - pad.right) / 100)));
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let i = 0; i <= tickCount; i += 1) {
+      const minute = Math.round((durationMinutes * i) / tickCount);
+      const xx = x(minute * 60);
+      ctx.strokeStyle = "#333";
+      ctx.beginPath(); ctx.moveTo(xx, height - pad.bottom); ctx.lineTo(xx, height - pad.bottom + 5); ctx.stroke();
+      ctx.fillStyle = "#444"; ctx.fillText(String(minute), xx, height - pad.bottom + 9);
+    }
+    ctx.fillStyle = "#444";
+    ctx.font = "600 13px system-ui, sans-serif";
+    ctx.fillText("Minutes", (pad.left + width - pad.right) / 2, height - 8);
+    ctx.strokeStyle = "#171717";
+    ctx.lineWidth = 2;
     ctx.beginPath();
     points.forEach((point, index) => {
       const px = x(point.elapsed); const py = y(point.rating);
       if (index === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     });
     ctx.stroke();
-    const last = points[points.length - 1];
-    ctx.fillStyle = "#d9f99d"; ctx.beginPath(); ctx.arc(x(last.elapsed), y(last.rating), 4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#94a3b8";
-    ctx.fillText("Start", pad.left, height - 6);
-    ctx.fillText("Contest time", width - 91, height - 6);
+    for (const point of points) {
+      ctx.beginPath(); ctx.fillStyle = "#111"; ctx.arc(x(point.elapsed), y(point.rating), 3.5, 0, Math.PI * 2); ctx.fill();
+    }
   }
 })();

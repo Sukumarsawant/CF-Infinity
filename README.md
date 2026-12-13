@@ -1,6 +1,6 @@
 # Zenith — Codeforces Live Rating Graph
 
-A small Chrome/Edge Manifest V3 extension that adds a live rating prediction panel to Codeforces contest pages. It refreshes the public standings once a minute, estimates current rank and rating change, and plots the predicted rating during the contest.
+A small Chrome/Edge Manifest V3 extension that adds a minimal live rating graph to Codeforces contest pages. It uses the handle visible on your signed-in Codeforces page, refreshes public standings once a minute, and plots the predicted rating during the contest.
 
 ## Install locally
 
@@ -8,13 +8,15 @@ A small Chrome/Edge Manifest V3 extension that adds a live rating prediction pan
 2. Turn on **Developer mode**.
 3. Choose **Load unpacked** and select the `Zenith` folder.
 4. Open a public Codeforces contest page such as `https://codeforces.com/contest/1976/standings`.
-5. Enter your Codeforces handle and select **Track**.
+5. Sign in to Codeforces if needed. Zenith detects the handle shown on the page and starts tracking automatically when the contest begins.
 
-The graph begins collecting points while the page is open. The extension stores your handle per contest, but keeps graph history in the current page session.
+The graph appears above the standings table. If you open the contest before it starts, Zenith waits and begins sampling when it starts. It stores graph history for the contest on your device.
 
 ## Data and limitations
 
-- Uses the public Codeforces API in the browser; no account credentials or backend are used.
+- Opens Codeforces' own sign-in page when you need to log in. Zenith never asks for or stores your password, API key, or API secret.
+- Uses the public Codeforces API in the browser; no backend is used.
 - The estimate is based on the current official standings and the contestants' pre-contest ratings. It is an estimate, not an official rating change.
 - Only public official standings are available through the anonymous API. Virtual, unofficial, hidden, gym, and mashup standings may not be available.
-- Unrated contestants do not contribute to the rating estimate. An unrated tracked user sees a zero estimate until they have a contest rating.
+- Unrated contestants do not contribute to the rating estimate. A user without a contest rating sees a zero estimate until they have a rating.
+- Contest updates follow Codeforces' API limit by spacing API calls at least two seconds apart.
