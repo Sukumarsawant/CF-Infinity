@@ -18,9 +18,14 @@
     <div class="zenith-chart-wrap"><canvas id="zenith-chart" aria-label="Predicted live Codeforces rating by contest minute"></canvas><div id="zenith-empty">The graph will start when the contest begins.</div></div>
     <footer class="zenith-foot"><span id="zenith-status">Waiting for contest</span><span id="zenith-current">—</span></footer>`;
 
+  const sidebar = document.querySelector("#sidebar, .contest-sidebar, .right-sidebar, .sidebar");
   const anchor = document.querySelector(".datatable");
-  if (anchor?.parentElement) anchor.parentElement.insertBefore(root, anchor);
-  else document.querySelector("#pageContent, #content")?.prepend(root);
+  if (sidebar) sidebar.prepend(root);
+  else {
+    root.classList.add("zenith-wide");
+    if (anchor?.parentElement) anchor.parentElement.insertBefore(root, anchor);
+    else document.querySelector("#pageContent, #content")?.prepend(root);
+  }
   if (!root.isConnected) return;
 
   const $ = (selector) => root.querySelector(selector);
@@ -32,13 +37,16 @@
   let nextPoll = 0;
   let contest = null;
   let busy = false;
+  let showingFinalOnly = false;
+  let finalRatingPoints = [];
 
   const profileHandle = getSignedInHandle();
   handle = profileHandle;
   if (handle) {
     chrome.storage.local.get([historyKey()], (saved) => {
       history = saved[historyKey()] || [];
-      drawChart(history, contest?.durationSeconds || 7200);
+      $("#zenith-empty").hidden = history.length > 0;
+      redrawChart();
       update();
     });
   } else {
@@ -56,8 +64,9 @@
   $(".zenith-collapse").addEventListener("click", (event) => {
     root.classList.toggle("zenith-collapsed");
     event.currentTarget.textContent = root.classList.contains("zenith-collapsed") ? "+" : "−";
+    if (!root.classList.contains("zenith-collapsed")) requestAnimationFrame(redrawChart);
   });
-  window.addEventListener("resize", () => drawChart(history, contest?.durationSeconds || 7200));
+  window.addEventListener("resize", redrawChart);
 
   async function api(method, params = "") {
     const wait = Math.max(0, nextPoll - Date.now());
@@ -84,8 +93,14 @@
         window.setTimeout(update, Math.min(POLL_MS, Math.max(1000, start - now)));
         return;
       }
-      if (now > end && history.length) {
-        status.textContent = "Contest finished · final live estimate shown";
+      if (now >= end) {
+        if (history.length) {
+          status.textContent = "Past contest · saved live graph";
+          $("#zenith-empty").hidden = true;
+          drawChart(history, contest.durationSeconds);
+          return;
+        }
+        await showPastRating(result.contest.durationSeconds);
         return;
       }
       if (!handle) {
@@ -109,9 +124,23 @@
         }))
         .sort((a, b) => a.rank - b.rank || b.score - a.score || a.penalty - b.penalty);
       const rank = rows.findIndex((row) => row.handle.toLowerCase() === handle.toLowerCase());
-      if (rank < 0) throw new Error("Your handle is not in the public official standings yet.");
+      if (rank < 0) {
+        $("#zenith-empty").textContent = rows.length
+          ? "Your handle is not in this contest's public standings yet. Register or participate, then Zenith can track your position."
+          : "Codeforces has not published public standings for this contest yet.";
+        status.textContent = rows.length ? "Waiting for your standings entry" : "Waiting for public standings";
+        window.setTimeout(update, POLL_MS);
+        return;
+      }
 
       const currentRating = rows[rank].rating;
+      if (!currentRating) {
+        $("#zenith-empty").textContent = "Your position is listed, but Codeforces has no pre-contest rating data for this event or account.";
+        $("#zenith-current").textContent = `Rank ${rows[rank].rank} · no rating estimate`;
+        status.textContent = "Rating prediction unavailable";
+        window.setTimeout(update, POLL_MS);
+        return;
+      }
       const delta = estimateDelta(rows, rank);
       const elapsed = Math.max(0, Math.min(contest.durationSeconds, Math.floor(now / 1000 - contest.startTimeSeconds)));
       if (!history.length) history.push({ elapsed: 0, rating: currentRating });
@@ -134,6 +163,30 @@
     }
   }
 
+  async function showPastRating(duration) {
+    try {
+      const changes = await api("contest.ratingChanges", `contestId=${contestId}`);
+      const result = changes.find((item) => item.handle.toLowerCase() === handle.toLowerCase());
+      if (!result) {
+        $("#zenith-empty").textContent = "Codeforces has not published an official rating change for your handle in this contest.";
+        status.textContent = "No official rating change for this contest";
+        return;
+      }
+      const oldRating = result.oldRating;
+      const newRating = result.newRating;
+      showingFinalOnly = true;
+      finalRatingPoints = [{ elapsed: 0, rating: oldRating }, { elapsed: duration, rating: newRating }];
+      $("#zenith-empty").hidden = true;
+      $("#zenith-subtitle").textContent = `${handle} · final contest rating (minute-by-minute history unavailable)`;
+      $("#zenith-current").textContent = `${oldRating} → ${newRating} (${newRating >= oldRating ? "+" : ""}${newRating - oldRating})`;
+      status.textContent = "Past contest · actual final rating";
+      redrawChart();
+    } catch (error) {
+      $("#zenith-empty").textContent = "Codeforces does not publish past minute-by-minute predictions. Zenith can show a saved live graph or the final rating result.";
+      status.textContent = "Historical live graph unavailable";
+    }
+  }
+
   function getSignedInHandle() {
     const link = document.querySelector('#header a[href^="/profile/"]');
     return link ? decodeURIComponent(link.pathname.split("/").pop()) : "";
@@ -141,6 +194,12 @@
 
   function historyKey() {
     return `zenith-history-${contestId}-${handle.toLowerCase()}`;
+  }
+
+  function redrawChart() {
+    const duration = contest?.durationSeconds || 7200;
+    if (showingFinalOnly) drawChart(finalRatingPoints, duration, true);
+    else drawChart(history, duration);
   }
 
   function estimateDelta(rows, userRank) {
@@ -162,12 +221,12 @@
     return Math.round((Math.round((low + high) / 2) - target.rating) / 2);
   }
 
-  function drawChart(points, duration) {
+  function drawChart(points, duration, finalOnly = false) {
     const ctx = canvas.getContext("2d");
     const rect = canvas.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    const width = Math.max(320, rect.width);
-    const height = 360;
+    const width = Math.max(240, rect.width);
+    const height = Math.max(280, rect.height || 320);
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -209,15 +268,19 @@
     ctx.fillStyle = "#444";
     ctx.font = "600 13px system-ui, sans-serif";
     ctx.fillText("Minutes", (pad.left + width - pad.right) / 2, height - 8);
-    ctx.strokeStyle = "#171717";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = finalOnly ? "#a1a1a1" : "#171717";
+    ctx.lineWidth = finalOnly ? 1.5 : 2;
+    if (finalOnly) ctx.setLineDash([4, 4]);
     ctx.beginPath();
     points.forEach((point, index) => {
       const px = x(point.elapsed); const py = y(point.rating);
-      if (index === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      if (index === 0) ctx.moveTo(px, py); else if (!finalOnly) ctx.lineTo(px, py);
     });
+    if (finalOnly) ctx.lineTo(x(points[1].elapsed), y(points[0].rating));
     ctx.stroke();
-    for (const point of points) {
+    ctx.setLineDash([]);
+    for (const [index, point] of points.entries()) {
+      if (finalOnly && index === 0) continue;
       ctx.beginPath(); ctx.fillStyle = "#111"; ctx.arc(x(point.elapsed), y(point.rating), 3.5, 0, Math.PI * 2); ctx.fill();
     }
   }
