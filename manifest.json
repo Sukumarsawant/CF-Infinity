@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Zenith — Codeforces Live Rating Graph",
+  "version": "1.0.0",
+  "description": "Track your predicted Codeforces rating and rank live during a contest.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://codeforces.com/*", "https://www.codeforces.com/*", "https://codeforces.com/api/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://codeforces.com/contest/*", "https://www.codeforces.com/contest/*"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
