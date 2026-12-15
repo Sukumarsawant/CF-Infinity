@@ -1,4 +1,4 @@
-// Zenith friends tracker: the handles you choose to track, with ratings, last rating change and recent
+// CF Infinity friends tracker: the handles you choose to track, with ratings, last rating change and recent
 // solves. The same list feeds Friends' submissions on problem pages. Codeforces' own friends list is only
 // read when you press Import.
 const EXTRA_KEY = "zenith-tracker-extra";

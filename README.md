@@ -2,7 +2,9 @@
 
 # CF Infinity — Codeforces Toolkit
 
-An all-in-one Chrome/Edge Manifest V3 extension for Codeforces, so you don't need a separate extension for each job. Click the CF Infinity icon to open its settings page, where each feature can be switched on or off.
+An all-in-one Chrome/Edge Manifest V3 extension for Codeforces, so you don't need a separate extension for each job. Click the CF Infinity icon to open its settings page, where each feature can be switched on or off, or found with the search box.
+
+CF Infinity hasn't launched yet, so it's numbered 0.x; 1.0.0 will be the launch. Source and downloads: https://github.com/Sukumarsawant/CF-Infinity
 
 ## Live rating graph
 
