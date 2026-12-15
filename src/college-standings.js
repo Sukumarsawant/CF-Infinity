@@ -21,14 +21,14 @@
   let settings = Z.SETTINGS_DEFAULTS;
   let profile = null; // { org, orgId, country } from your own profile page
   let profileError = "";
-  let orgData = null; // { rows, problems } for your organization, straight from the API
+  let orgHandles = null; // lower-case handles of your organization's members
   let orgError = "";
   let countryMap = null; // handle -> country, from the rated list
   let myRow = undefined; // your own row when you aren't in the official standings; null if you didn't take part
   const holder = el("div", "zenith-college");
   const status = el("div", "zenith-college-status");
 
-  const nativeTable = () => document.querySelector("table.standings:not(.zenith-mini-standings)")?.closest(".datatable");
+  const nativeTable = () => document.querySelector(".datatable:not(.zenith-college-frame) table.standings:not(.zenith-mini-standings)")?.closest(".datatable");
   const active = () => !!mode() && settings.collegeStandings;
   const me = () => Z.signedInHandle();
   const lc = (h) => h.toLowerCase();
@@ -97,10 +97,10 @@
   }
 
   // ---- Data. Your organization and country come from your own profile page (kept for a week).
-  // College standings work like the CF College Standings extension: your organization's members come
-  // from its Codeforces ratings page (kept for a day), then one small standings request asks for just
-  // those handles. Country standings filter the full standings by the rated list, which the Π and Δ
-  // columns load anyway. Neither looks up contestants one by one.
+  // Codeforces' API now gives contest standings only as the whole list, with no filters, so both
+  // tabs filter the standings this page already downloads for the rating columns. Your college's
+  // members come from its Codeforces ratings page (kept for a day, its pages read side by side), plus
+  // anyone the rated list shows at the same organization. Nothing is looked up contestant by contestant.
   async function loadProfile() {
     const handle = me();
     const key = "zenith-my-profile";
@@ -131,23 +131,12 @@
       return Math.max(1, ...[...doc.querySelectorAll(".pagination a, .pagination span")].map((x) => +x.textContent.trim()).filter((x) => x > 0));
     };
     const last = Math.min(await page(1), 25);
-    for (let n = 2; n <= last; n++) await page(n);
+    const rest = [];
+    for (let n = 2; n <= last; n++) rest.push(page(n));
+    await Promise.all(rest);
     const list = [...handles];
     Z.saveStore(key, { at: Date.now(), handles: list });
     return list;
-  }
-
-  // Standings rows for a list of handles, 400 per request.
-  async function standingsFor(handles, unofficial = false) {
-    let problems = null;
-    const rows = [];
-    for (let i = 0; i < handles.length; i += 400) {
-      const r = await Z.cfApi("contest.standings", { contestId, handles: handles.slice(i, i + 400).join(";"), showUnofficial: unofficial ? "true" : "false" });
-      problems ||= r.problems;
-      rows.push(...r.rows);
-    }
-    rows.sort((a, b) => a.rank - b.rank);
-    return { rows, problems: problems || [] };
   }
 
   let started = false;
@@ -158,29 +147,58 @@
       profile = await loadProfile();
     } catch (error) { profileError = error.message; render(); return; }
     render();
-    loadMyRow();
     if (profile.orgId) {
       try {
-        const handles = await orgMembers(profile.orgId);
-        if (!handles.some((h) => lc(h) === lc(me()))) handles.push(me());
-        orgData = await standingsFor(handles);
+        orgHandles = new Set((await orgMembers(profile.orgId)).map(lc));
       } catch (error) { orgError = error.message; }
       render();
     }
     try {
-      countryMap = (await Z.cfRatedList(contestId)).countries;
-    } catch { countryMap = new Map(); }
+      const rated = await Z.cfRatedList(contestId);
+      countryMap = rated.countries;
+      if (profile.org) {
+        orgHandles ||= new Set();
+        const want = lc(profile.org);
+        for (const [h, org] of rated.orgs) if (lc(org) === want) orgHandles.add(h);
+        orgError = "";
+      }
+    } catch { countryMap ||= new Map(); }
     render();
   }
 
-  // You're missing from the official standings when you took part virtually or out of competition:
-  // your own row is asked for with unofficial results included.
+  // You're missing from the official standings when you took part virtually or out of competition.
+  // Your own row is then rebuilt from your submissions in this contest, placed by problems and penalty.
+  let myRowStarted = false;
   async function loadMyRow() {
+    if (myRowStarted || !state?.standings) return;
+    myRowStarted = true;
+    const mine = lc(me());
+    if (state.standings.rows.some((r) => r.party.members.some((x) => lc(x.handle) === mine))) { myRow = null; return; }
     try {
-      const { rows } = await standingsFor([me()], true);
-      const official = rows.find((r) => r.party.participantType === "CONTESTANT");
-      const other = rows.filter((r) => r.party.participantType !== "CONTESTANT" && r.party.participantType !== "PRACTICE").pop();
-      myRow = official || !other ? null : { ...other, unofficial: other.party.participantType === "VIRTUAL" ? "virtual" : "unofficial" };
+      const subs = (await Z.cfApi("user.status", { handle: me(), from: 1, count: 300 }))
+        .filter((x) => String(x.contestId) === String(contestId) && ["VIRTUAL", "OUT_OF_COMPETITION"].includes(x.author?.participantType));
+      if (!subs.length) { myRow = null; render(); return; }
+      const start = Math.max(...subs.map((x) => x.author.startTimeSeconds || 0));
+      const runs = subs.filter((x) => (x.author.startTimeSeconds || 0) === start).sort((a, b) => a.relativeTimeSeconds - b.relativeTimeSeconds);
+      const type = runs[0].author.participantType;
+      let points = 0;
+      let penalty = 0;
+      const problemResults = state.standings.problems.map((p) => {
+        let rejected = 0;
+        let solvedAt = null;
+        for (const x of runs) {
+          if (x.problem.index !== p.index || solvedAt != null) continue;
+          if (x.verdict === "OK") solvedAt = x.relativeTimeSeconds;
+          else if (x.verdict && !["COMPILATION_ERROR", "TESTING", "SKIPPED"].includes(x.verdict)) rejected++;
+        }
+        if (solvedAt != null && solvedAt < 2147483647) {
+          points += 1;
+          penalty += Math.floor(solvedAt / 60) + 10 * rejected;
+          return { points: 1, rejectedAttemptCount: rejected, bestSubmissionTimeSeconds: solvedAt };
+        }
+        return { points: 0, rejectedAttemptCount: rejected };
+      });
+      myRow = { party: { members: [{ handle: me() }], participantType: type }, points, penalty, problemResults, unofficial: type === "VIRTUAL" ? "virtual" : "unofficial" };
     } catch { myRow = null; }
     render();
   }
@@ -189,14 +207,14 @@
     const mine = lc(me());
     let rows;
     let problems;
+    if (!state?.standings) return null;
+    problems = state.standings.problems;
     if (m === MODES.college) {
-      if (!orgData) return null;
-      ({ rows, problems } = orgData);
-      rows = rows.slice();
+      if (!orgHandles) return null;
+      rows = state.standings.rows.filter((row) => row.party.members.some((x) => lc(x.handle) === mine || orgHandles.has(lc(x.handle))));
     } else {
-      if (!state?.standings || !countryMap) return null;
+      if (!countryMap) return null;
       const want = lc(profile.country);
-      problems = state.standings.problems;
       rows = state.standings.rows.filter((row) => row.party.members.some((x) => lc(x.handle) === mine || lc(countryMap.get(lc(x.handle)) || "") === want));
     }
     if (myRow && !rows.some((r) => r.party.members.some((x) => lc(x.handle) === mine))) {
@@ -220,11 +238,12 @@
     const m = mode();
     if (!me()) return show(note(`Sign in to Codeforces to see your ${m.tab.toLowerCase()}.`));
     loadData();
+    loadMyRow();
     if (profileError) return show(note(`Couldn't read your profile: ${profileError}`));
     if (!profile) return show(note("Loading…"));
     const name = m === MODES.college ? profile.org : profile.country;
     if (!name) return show(note(m.none));
-    if (m === MODES.college && orgError) return show(note(`Couldn't load your college's standings: ${orgError}`));
+    if (m === MODES.college && orgError && !orgHandles) return show(note(`Couldn't load your college's standings: ${orgError}`));
     const data = rowsFor(m);
     if (!data) return show(note(`Loading ${m.tab.toLowerCase()}…`));
     show(frame(name, data.rows.length, table(data.rows, data.problems, m)), status);
@@ -233,13 +252,19 @@
   const note = (text) => el("div", "zenith-college-note", text);
   const show = (...nodes) => holder.replaceChildren(...nodes);
 
-  // A frame like Codeforces' own standings box: a grey bar with the college or country name and the
-  // number of contestants, then the table.
+  // The same box Codeforces draws around its own standings (grey frame, rounded corners, white
+  // inside), with the college or country name and the number of contestants as its caption.
   function frame(name, n, inner) {
-    const box = el("div", "zenith-college-frame");
+    const box = el("div", "datatable zenith-college-frame");
+    box.style.cssText = "background-color:#E1E1E1;padding-bottom:3px;";
+    for (const c of ["lt", "rt", "lb", "rb"]) box.append(el("div", c, "\u00a0"));
     const title = el("div", "zenith-college-caption");
+    title.style.cssText = "padding:4px 0 0 6px;font-size:1.4rem;position:relative;";
     title.append(el("b", null, name), ` · ${n} contestant${n === 1 ? "" : "s"}`);
-    box.append(title, inner);
+    const body = el("div");
+    body.style.cssText = "background-color:white;margin:0.3em 3px 0 3px;position:relative;";
+    body.append(el("div", "ilt", "\u00a0"), el("div", "irt", "\u00a0"), inner);
+    box.append(title, body);
     return box;
   }
 
@@ -247,7 +272,12 @@
     const cols = Z.standingsColumns;
     const t = el("table", "standings zenith-mini-standings");
     const head = el("tr");
-    head.append(el("th", "top left", "#"), el("th", "top", "Who"), el("th", "top", "="), el("th", "top", "Penalty"));
+    const thWho = el("th", "top", "Who");
+    thWho.style.textAlign = "left";
+    thWho.style.paddingLeft = "1em";
+    const thNo = el("th", "top left", "#");
+    thNo.style.width = "4em";
+    head.append(thNo, thWho, el("th", "top", "="), el("th", "top", "Penalty"));
     for (const p of problems) {
       const th = el("th", "top");
       const a = el("a", null, p.index);
@@ -283,6 +313,24 @@
       if (row.unofficial) tr.title = row.unofficial === "virtual" ? "Your virtual participation, placed by problems and time" : "Your unofficial participation, placed by problems and time";
       t.append(tr);
     });
+    if (rows.length) {
+      // Accepted / Tried under each problem, like Codeforces' own last row.
+      const foot = el("tr");
+      const label = el("td", "bottom");
+      label.style.cssText = "text-align:left;padding-left:1em;";
+      label.append(el("span", "cell-passed-system-test", "Accepted"), el("br"), el("span", "notice", "Tried"));
+      foot.append(el("td", "bottom left"), label, el("td", "bottom"), el("td", "bottom"));
+      problems.forEach((_, k) => {
+        const results = rows.map((r) => r.problemResults?.[k]).filter(Boolean);
+        const td = el("td", "bottom smaller");
+        td.append(el("span", "cell-passed-system-test", String(results.filter((r) => r.points > 0).length)), el("br"),
+          el("span", "notice", String(results.filter((r) => r.points > 0 || r.rejectedAttemptCount > 0).length)));
+        foot.append(td);
+      });
+      while (foot.cells.length < head.cells.length) foot.append(el("td", "bottom"));
+      foot.lastChild.classList.add("right");
+      t.append(foot);
+    }
     if (!rows.length) {
       const tr = el("tr");
       const td = el("td", "left right", m.empty);
