@@ -131,7 +131,7 @@
     box = el("div", "roundbox sidebox zenith-problem-box");
     box.hidden = !settings.problemHelper;
     const caption = el("div", "caption titled", "→ Your progress");
-    // A small switch in the corner: does the timer start by itself, or only when you press Start?
+    // A small switch beside Pause and Reset: does the timer start by itself, or only when you press Start?
     const mode = el("button", "zenith-timer-mode");
     mode.type = "button";
     const showMode = () => {
@@ -146,8 +146,9 @@
       Z.save(Z.SETTINGS_KEY, { ...stored, timerAutoStart: settings.timerAutoStart });
       showMode();
     });
-    // The timer is hidden unless you want it: ⏱ shows or hides it, and the choice is kept.
-    const eye = el("button", "zenith-timer-mode zenith-timer-toggle", "⏱");
+    // The timer is hidden unless you want it: a labelled "⏱ Show timer" link shows or hides it, and the
+    // choice is kept.
+    const eye = el("button", "zenith-timer-toggle");
     eye.type = "button";
     eye.addEventListener("click", async () => {
       settings = { ...settings, showTimer: !settings.showTimer };
@@ -155,23 +156,24 @@
       Z.save(Z.SETTINGS_KEY, { ...stored, showTimer: settings.showTimer });
       showTimerPart();
     });
-    caption.append(mode, eye);
+
     const statusLine = el("div", "zenith-problem-status", "Checking your submissions…");
     const clock = el("div", "zenith-clock", "0:00");
     const pause = el("button", "zenith-pill", "Pause");
     const reset = el("button", "zenith-pill", "Reset");
     pause.type = reset.type = "button";
     const controls = el("div", "zenith-clock-controls");
-    controls.append(pause, reset);
+    controls.append(pause, reset, mode);
     const inner = el("div", "zenith-problem-inner");
     const timerPart = el("div", "zenith-timer-part");
     timerPart.append(el("div", "zenith-grey small", "Time on this problem"), clock, controls);
-    inner.append(statusLine, timerPart);
+    inner.append(statusLine, timerPart, eye);
     box.append(caption, inner);
     showTimerPart = () => {
       timerPart.hidden = !settings.showTimer;
       mode.hidden = !settings.showTimer;
-      eye.title = settings.showTimer ? "Hide the timer" : "Show a timer for this problem";
+      eye.textContent = settings.showTimer ? "Hide timer" : "⏱ Show timer";
+      eye.title = settings.showTimer ? "Hide the timer" : "Time how long you spend on this problem";
       eye.setAttribute("aria-label", eye.title);
       eye.classList.toggle("zenith-off", !settings.showTimer);
     };
