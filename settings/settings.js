@@ -54,6 +54,28 @@ chrome.storage.local.get([KEY], (stored) => {
   updateAllButtons();
 });
 
+// Preview card: a sample problem row that follows the switches.
+const preview = document.getElementById("preview");
+const pv = (id) => document.getElementById(id);
+const showPreview = (s) => {
+  preview.classList.toggle("dark", !!s.darkMode);
+  pv("pv-rating").hidden = !s.problemRating;
+  pv("pv-tags").hidden = !!s.hideTags;
+  pv("pv-friends").hidden = !s.friendsSubmissions;
+  pv("pv-timer").hidden = !s.showTimer;
+  pv("pv-streak").hidden = !s.solveStreak;
+  pv("pv-editor").hidden = !s.customRun;
+};
+chrome.storage.local.get([KEY], (stored) => {
+  const settings = { ...DEFAULTS, ...(stored[KEY] || {}) };
+  showPreview(settings);
+  for (const box of boxes) box.addEventListener("change", () => { settings[box.dataset.key] = box.checked; showPreview(settings); });
+  for (const button of document.querySelectorAll(".all")) button.addEventListener("click", () => setTimeout(() => {
+    for (const b of boxes) settings[b.dataset.key] = b.checked;
+    showPreview(settings);
+  }, 0));
+});
+
 // Search: hides the features that don't match and marks the words that do.
 const search = document.getElementById("search");
 const count = document.getElementById("count");

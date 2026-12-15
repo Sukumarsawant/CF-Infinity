@@ -281,7 +281,8 @@
     ["fill", "fg", "fill"], ["stroke", "fg", "stroke"], ["stop-color", "bg", "stop"]
   ];
   // The activity heatmaps keep their own greens, as in Dark Reader's Codeforces fixes.
-  const IGNORE_INLINE = "#userActivityGraph rect, .zenith-heatmap rect";
+  // The profile charts (bars, tag ring and its legend) are coloured by the dark rules below, not recoloured from their light values.
+  const IGNORE_INLINE = "#userActivityGraph rect, .zenith-heatmap rect, .zenith-bar, .zenith-slice, .zenith-tag-item i";
   const inlineRules = INLINE.map(([prop, , short]) =>
     `html.zenith-dark [data-zi-${short}][data-zi-${short}][data-zi-${short}] { ${prop}: var(--zi-${short}) !important; }`).join("\n");
   const SMALL = 32;
@@ -362,6 +363,11 @@ html.zenith-dark .sidebar-menu ul li { border-color: transparent !important; }
 html.zenith-dark .highcharts-series :is(path, rect)[data-zi-stroke][data-zi-stroke][data-zi-stroke][data-zi-stroke] { stroke: ${mapColor("#808080", "border")} !important; }
 html.zenith-dark .highcharts-pie-series :is(path, rect)[data-zi-stroke][data-zi-stroke][data-zi-stroke][data-zi-stroke] { stroke: ${BG} !important; }
 html.zenith-dark .highcharts-container :is(path, rect)[stroke="#ffffff"] { stroke: ${BG}; }
+/* CF Infinity profile charts: keep the real rank colours, mute only the light grey bars and the pale tag ring. */
+html.zenith-dark .zenith-bar { stroke: ${mapColor("#808080", "border")}; }
+html.zenith-dark .zenith-bar[fill="#d3d3d3"] { fill: ${mapColor("#d3d3d3", "bg")}; }
+html.zenith-dark .zenith-slice { fill: hsl(var(--h) 55% 50%); stroke: ${BG}; stroke-width: 1.5; }
+html.zenith-dark .zenith-tag-item i { background: hsl(var(--h) 55% 50%) !important; border-color: transparent; }
 html.zenith-dark .highcharts-tooltip-box, html.zenith-dark .highcharts-tooltip path { fill: ${mapColor("#f7f7f7", "bg")}; stroke: ${mapColor("#808080", "border")}; }
 html.zenith-dark :is(.highlighted-row td, .highlighted-row th) { background-color: ${mapColor("rgb(195, 205, 215)", "bg")} !important; }
 ${inlineRules}

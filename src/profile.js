@@ -307,7 +307,8 @@
     const tags = [...counts.entries()].sort((a, b) => b[1] - a[1]);
     if (!tags.length) return el("div", "zenith-muted", "No tagged problems solved yet.");
     const total = tags.reduce((sum, [, n]) => sum + n, 0);
-    const color = (i) => `hsl(${(370 - (i * 330) / Math.max(1, tags.length - 1)) % 360}, 90%, 72%)`;
+    const hue = (i) => (370 - (i * 330) / Math.max(1, tags.length - 1)) % 360;
+    const color = (i) => `hsl(${hue(i)}, 90%, 72%)`; // light page; the dark theme re-colours from --h
     const wrap = el("div", "zenith-tags-wrap");
     const R = 150, r = 70, C = 160;
     const s = svg("svg", { viewBox: `0 0 ${2 * C} ${2 * C}`, class: "zenith-donut", role: "img", "aria-label": "Problems solved by tag" });
@@ -322,6 +323,7 @@
         d: `M ${p(R, a0)} A ${R} ${R} 0 ${large} 1 ${p(R, a1)} L ${p(r, a1)} A ${r} ${r} 0 ${large} 0 ${p(r, a0)} Z`,
         fill: color(i), stroke: "#fff", "stroke-width": 1, class: "zenith-slice"
       });
+      path.style.setProperty("--h", hue(i));
       tipOn(path, color(i), `${tag}: ${n}`);
       s.append(path);
     });
@@ -330,6 +332,7 @@
       const row = el("div", "zenith-tag-item");
       const sw = el("i");
       sw.style.background = color(i);
+      sw.style.setProperty("--h", hue(i));
       row.append(sw, el("span", null, `${tag} : ${n}`));
       legend.append(row);
     });

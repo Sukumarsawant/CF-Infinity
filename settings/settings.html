@@ -12,15 +12,16 @@
       <img src="../icons/logo.png" width="52" height="52" alt="">
       <div>
         <h1>CF Infinity <span id="version" class="pill"></span></h1>
-        <p class="muted">Every Codeforces tool in one extension. Turn each one on or off; changes save right away.</p>
+        <p class="muted">Every Codeforces tool in one extension. Changes save right away.</p>
       </div>
+      <a class="req" href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?labels=enhancement&title=Feature+request%3A+" target="_blank" rel="noopener" title="Opens a new issue on GitHub">+ Request a feature</a>
     </div>
     <div class="bar">
       <input id="search" type="search" placeholder="Search features, e.g. timer or dark" autocomplete="off">
       <span id="count" class="muted"></span>
-      <a class="req" href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?labels=enhancement&title=Feature+request%3A+" target="_blank" rel="noopener" title="Opens a new issue on GitHub">💡 Request a feature</a>
     </div>
   </header>
+  <div class="layout">
   <main>
     <section>
       <h2><span class="ic">🌙</span>Look<button type="button" class="all">All on</button></h2>
@@ -62,6 +63,22 @@
       <label><input type="checkbox" data-key="sendToEditor"><span><b>Send to editor <em class="beta">Beta</em></b><small>Sends samples to cph (VS Code) or CP Editor, like Competitive Companion. Needs one of those running.</small></span></label>
     </section>
   </main>
+  <aside id="preview" class="card" aria-label="Preview">
+    <h2>Preview</h2>
+    <div class="pv-row">
+      <span class="pv-title">B. Balanced Segments</span>
+      <span class="pv-rating" id="pv-rating">★1400</span>
+    </div>
+    <div class="pv-meta">
+      <span id="pv-tags" class="pv-chip">dp · greedy</span>
+      <span id="pv-friends" class="pv-chip">👥 2 friends solved</span>
+      <span id="pv-timer" class="pv-chip">⏱ 12:34</span>
+      <span id="pv-streak" class="pv-chip">🔥 5-day streak</span>
+      <span id="pv-editor" class="pv-chip">&lt;/&gt; Code editor</span>
+    </div>
+    <p class="muted pv-note">A sample problem row. It follows your switches, light or dark.</p>
+  </aside>
+  </div>
   <p id="empty" class="muted" hidden>No feature matches that search.</p>
   <footer class="muted">
     <span>The live graph and profile charts need a page reload; everything else changes right away.</span>
