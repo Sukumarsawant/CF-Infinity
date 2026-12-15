@@ -1,7 +1,7 @@
 // College and country standings: tabs in the contest menu, next to Standings. They show only the
 // contestants from your own organization (or country), read from your Codeforces profile, with the
-// same Π, Δ and ⮭ columns, in Codeforces' own standings frame. You're always in the list: if you took
-// part unofficially (virtual or out of competition), your row is built from your submissions.
+// same Π, Δ and ⮭ columns. You're always in the list: if you took part unofficially (virtual or out
+// of competition), your own unofficial row is added in the place your result would have.
 // They live at /contest/<id>/standings#college and #country, so the page itself is unchanged.
 (() => {
   const Z = globalThis.Zenith;
@@ -19,21 +19,25 @@
 
   let state = null;
   let settings = Z.SETTINGS_DEFAULTS;
-  let mine = null; // { org, country } once known
-  let info = null; // Map(handle -> { org, country })
+  let profile = null; // { org, orgId, country } from your own profile page
+  let profileError = "";
+  let orgData = null; // { rows, problems } for your organization, straight from the API
+  let orgError = "";
+  let countryMap = null; // handle -> country, from the rated list
   let myRow = undefined; // your own row when you aren't in the official standings; null if you didn't take part
-  let filling = false;
   const holder = el("div", "zenith-college");
   const status = el("div", "zenith-college-status");
 
   const nativeTable = () => document.querySelector("table.standings:not(.zenith-mini-standings)")?.closest(".datatable");
   const active = () => !!mode() && settings.collegeStandings;
+  const me = () => Z.signedInHandle();
+  const lc = (h) => h.toLowerCase();
 
-  // ---- The tab, in Codeforces' own contest menu.
+  // ---- The tabs, in Codeforces' own contest menu.
   function addTab() {
     const menu = document.querySelector(".second-level-menu-list");
     if (!menu || menu.querySelector(".zenith-college-tab")) return;
-    const items = [...menu.children];
+    const items = [...menu.children].filter((li) => !li.classList.contains("backLava"));
     const standings = items.find((li) => /\/standings\/?$/.test(li.querySelector("a")?.getAttribute("href") || ""));
     let after = items.find((li) => /\/standings\/friends/.test(li.querySelector("a")?.getAttribute("href") || "")) || standings;
     if (!after) return;
@@ -52,7 +56,11 @@
           location.hash = m.hash;
         }
       });
+      // Codeforces' grey highlight slides to the tab under the mouse; it only knows its own tabs,
+      // so it's moved onto these by hand.
+      li.addEventListener("mouseenter", () => moveLava(li));
     }
+    menu.addEventListener("mouseleave", () => setTimeout(() => { const on = menu.querySelector(".zenith-college-tab.current"); if (on) moveLava(on); }, 600));
     if (standings) standings.querySelector("a").addEventListener("click", (event) => {
       if (mode() && /\/standings\/?$/.test(location.pathname)) {
         event.preventDefault();
@@ -62,85 +70,141 @@
     });
   }
 
+  function moveLava(li) {
+    const lava = li.parentElement?.querySelector(".backLava");
+    if (!lava) return;
+    lava.style.transition = "left 0.25s ease, width 0.25s ease";
+    lava.style.left = `${li.offsetLeft}px`;
+    lava.style.width = `${li.offsetWidth}px`;
+  }
+
   function markTab() {
     const menu = document.querySelector(".second-level-menu-list");
     if (!menu) return;
     const tabs = [...menu.querySelectorAll(".zenith-college-tab")];
     const on = active() ? menu.querySelector(`.zenith-${Object.keys(MODES).find((k) => MODES[k] === mode())}-tab`) : null;
-    const current = [...menu.children].find((li) => !tabs.includes(li) && li.classList.contains("current"));
+    const current = [...menu.children].find((li) => !tabs.includes(li) && !li.classList.contains("backLava") && li.classList.contains("current"));
     tabs.forEach((t) => { if (t !== on) t.classList.remove("current", "selectedLava"); });
     if (on) {
       if (current) { current.dataset.zenithWasCurrent = "1"; current.classList.remove("current", "selectedLava"); }
       on.classList.add("current", "selectedLava");
+      moveLava(on);
     } else {
+      const back = menu.querySelector('[data-zenith-was-current="1"]');
       menu.querySelectorAll('[data-zenith-was-current="1"]').forEach((li) => { li.classList.add("current", "selectedLava"); delete li.dataset.zenithWasCurrent; });
+      if (back) moveLava(back);
     }
   }
 
-  // ---- Data: organizations and countries come with the rated list; only unrated newcomers need a lookup.
-  async function loadInfo() {
-    if (info || !state?.standings) return;
-    const rated = await Z.cfRatedList(contestId);
-    info = new Map();
-    for (const [h, org] of rated.orgs || []) info.set(h, { org, country: rated.countries?.get(h) || "" });
-    const me = Z.signedInHandle();
-    if (me && !info.has(me.toLowerCase())) {
-      const got = await Z.userInfos([me]);
-      const u = got.get(me.toLowerCase());
-      info.set(me.toLowerCase(), { org: u?.org || "", country: u?.country || "" });
-    }
-    mine = me ? info.get(me.toLowerCase()) : { org: "", country: "" };
-    render();
-    fillUnrated();
-    loadMyRow();
+  // ---- Data. Your organization and country come from your own profile page (kept for a week).
+  // College standings work like the CF College Standings extension: your organization's members come
+  // from its Codeforces ratings page (kept for a day), then one small standings request asks for just
+  // those handles. Country standings filter the full standings by the rated list, which the Π and Δ
+  // columns load anyway. Neither looks up contestants one by one.
+  async function loadProfile() {
+    const handle = me();
+    const key = "zenith-my-profile";
+    const cached = await Z.loadStore(key);
+    if (cached && cached.owner === handle && Date.now() - cached.at < 7 * 24 * 3600_000) return cached;
+    const doc = new DOMParser().parseFromString(await (await fetch(`/profile/${encodeURIComponent(handle)}`, { credentials: "include" })).text(), "text/html");
+    const orgLink = doc.querySelector('.main-info a[href*="/ratings/organization/"], a[href*="/ratings/organization/"]');
+    const countryLink = doc.querySelector('.main-info a[href*="/ratings/country/"], a[href*="/ratings/country/"]');
+    const out = {
+      owner: handle, at: Date.now(),
+      org: orgLink?.textContent.trim() || "",
+      orgId: (orgLink?.getAttribute("href").match(/organization\/(\d+)/) || [])[1] || "",
+      country: countryLink?.textContent.trim() || ""
+    };
+    Z.saveStore(key, out);
+    return out;
   }
 
-  async function fillUnrated() {
-    if (filling) return;
-    filling = true;
-    const missing = [...new Set(state.standings.rows.flatMap((r) => r.party.members.map((m) => m.handle)))]
-      .filter((h) => !info.has(h.toLowerCase()));
-    if (missing.length) {
-      try {
-        const got = await Z.userInfos(missing, (done, total) => {
-          if (active()) status.textContent = `Checking contestants without a rating: ${done} / ${total}`;
-        });
-        for (const [k, v] of got) info.set(k, { org: v.org || "", country: v.country || "" });
-      } catch { /* keep what we have */ }
-    }
-    status.textContent = "";
-    render();
+  async function orgMembers(orgId) {
+    const key = `zenith-org-${orgId}`;
+    const cached = await Z.loadStore(key);
+    if (cached && Date.now() - cached.at < 24 * 3600_000) return cached.handles;
+    const handles = new Set();
+    const page = async (n) => {
+      const html = await (await fetch(`/ratings/organization/${orgId}${n > 1 ? `/page/${n}` : ""}`, { credentials: "include" })).text();
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      doc.querySelectorAll('.ratingsDatatable a[href^="/profile/"], .datatable a[href^="/profile/"]').forEach((a) => handles.add(decodeURIComponent(a.getAttribute("href").split("/profile/")[1])));
+      return Math.max(1, ...[...doc.querySelectorAll(".pagination a, .pagination span")].map((x) => +x.textContent.trim()).filter((x) => x > 0));
+    };
+    const last = Math.min(await page(1), 25);
+    for (let n = 2; n <= last; n++) await page(n);
+    const list = [...handles];
+    Z.saveStore(key, { at: Date.now(), handles: list });
+    return list;
   }
 
-  // You're missing from the official standings when you took part virtually or out of competition.
-  // Build your row from your own submissions to this contest, so you always see where you'd stand.
-  async function loadMyRow() {
-    const me = Z.signedInHandle();
-    if (!me || myRow !== undefined) return;
-    if (state.standings.rows.some((r) => r.party.members.some((m) => m.handle.toLowerCase() === me.toLowerCase()))) { myRow = null; return; }
+  // Standings rows for a list of handles, 400 per request.
+  async function standingsFor(handles, unofficial = false) {
+    let problems = null;
+    const rows = [];
+    for (let i = 0; i < handles.length; i += 400) {
+      const r = await Z.cfApi("contest.standings", { contestId, handles: handles.slice(i, i + 400).join(";"), showUnofficial: unofficial ? "true" : "false" });
+      problems ||= r.problems;
+      rows.push(...r.rows);
+    }
+    rows.sort((a, b) => a.rank - b.rank);
+    return { rows, problems: problems || [] };
+  }
+
+  let started = false;
+  async function loadData() {
+    if (started) return;
+    started = true;
     try {
-      const subs = await Z.cfApi("contest.status", { contestId, handle: me, from: 1, count: 1000 });
-      const mineSubs = subs.filter((x) => x.author?.members?.some((m) => m.handle.toLowerCase() === me.toLowerCase()) && x.author.participantType !== "PRACTICE");
-      if (!mineSubs.length) { myRow = null; return render(); }
-      const type = mineSubs[0].author.participantType;
-      const results = (state.standings.problems || []).map((p) => {
-        const list = mineSubs.filter((x) => x.problem.index === p.index).sort((a, b) => a.relativeTimeSeconds - b.relativeTimeSeconds);
-        const ok = list.findIndex((x) => x.verdict === "OK");
-        const before = (ok < 0 ? list : list.slice(0, ok)).filter((x) => x.verdict !== "COMPILATION_ERROR" && x.verdict !== "TESTING").length;
-        return ok < 0 ? { points: 0, rejectedAttemptCount: before } : { points: 1, rejectedAttemptCount: before, bestSubmissionTimeSeconds: list[ok].relativeTimeSeconds };
-      });
-      const solved = results.filter((r) => r.points > 0).length;
-      // Where you'd be: after everyone who solved more, or as many but sooner.
-      const penalty = results.reduce((t, r) => t + (r.points > 0 ? Math.floor(r.bestSubmissionTimeSeconds / 60) + 10 * r.rejectedAttemptCount : 0), 0);
-      const solvedOf = (row) => (row.problemResults || []).filter((r) => r.points > 0).length;
-      const ahead = state.standings.rows.filter((row) => solvedOf(row) > solved || (solvedOf(row) === solved && (row.penalty || 0) < penalty)).length;
-      myRow = {
-        rank: ahead + 1, unofficial: type === "VIRTUAL" ? "virtual" : "unofficial",
-        party: { participantType: type, members: [{ handle: me }] },
-        points: solved, penalty, problemResults: results, zenithSolved: true
-      };
+      profile = await loadProfile();
+    } catch (error) { profileError = error.message; render(); return; }
+    render();
+    loadMyRow();
+    if (profile.orgId) {
+      try {
+        const handles = await orgMembers(profile.orgId);
+        if (!handles.some((h) => lc(h) === lc(me()))) handles.push(me());
+        orgData = await standingsFor(handles);
+      } catch (error) { orgError = error.message; }
+      render();
+    }
+    try {
+      countryMap = (await Z.cfRatedList(contestId)).countries;
+    } catch { countryMap = new Map(); }
+    render();
+  }
+
+  // You're missing from the official standings when you took part virtually or out of competition:
+  // your own row is asked for with unofficial results included.
+  async function loadMyRow() {
+    try {
+      const { rows } = await standingsFor([me()], true);
+      const official = rows.find((r) => r.party.participantType === "CONTESTANT");
+      const other = rows.filter((r) => r.party.participantType !== "CONTESTANT" && r.party.participantType !== "PRACTICE").pop();
+      myRow = official || !other ? null : { ...other, unofficial: other.party.participantType === "VIRTUAL" ? "virtual" : "unofficial" };
     } catch { myRow = null; }
     render();
+  }
+
+  function rowsFor(m) {
+    const mine = lc(me());
+    let rows;
+    let problems;
+    if (m === MODES.college) {
+      if (!orgData) return null;
+      ({ rows, problems } = orgData);
+      rows = rows.slice();
+    } else {
+      if (!state?.standings || !countryMap) return null;
+      const want = lc(profile.country);
+      problems = state.standings.problems;
+      rows = state.standings.rows.filter((row) => row.party.members.some((x) => lc(x.handle) === mine || lc(countryMap.get(lc(x.handle)) || "") === want));
+    }
+    if (myRow && !rows.some((r) => r.party.members.some((x) => lc(x.handle) === mine))) {
+      // Where you'd be: after everyone who solved more, or as many with less penalty.
+      const at = rows.findIndex((r) => r.points < myRow.points || (r.points === myRow.points && (r.penalty || 0) > (myRow.penalty || 0)));
+      rows.splice(at < 0 ? rows.length : at, 0, myRow);
+    }
+    return { rows, problems };
   }
 
   function render() {
@@ -150,50 +214,40 @@
     const on = active();
     if (native) native.classList.toggle("zenith-hidden", on);
     if (on && native && !holder.isConnected) native.parentNode.insertBefore(holder, native);
+    else if (on && !holder.isConnected) (document.querySelector("#pageContent") || document.body).append(holder);
     holder.hidden = !on;
     if (!on) return;
     const m = mode();
-    const me = Z.signedInHandle();
-    if (!me) return show(note(`Sign in to Codeforces to see your ${m.tab.toLowerCase()}.`));
-    if (!state?.standings) return show(note("Loading standings…"));
-    if (!info) { loadInfo().catch((error) => show(note(`Couldn't read profiles: ${error.message}`))); return show(note("Reading profiles…")); }
-    const want = (mine?.[m.field] || "").toLowerCase();
-    if (!want) return show(note(m.none));
-    const rows = state.standings.rows.filter((row) => row.party.members.some((x) => (info.get(x.handle.toLowerCase())?.[m.field] || "").toLowerCase() === want));
-    if (myRow) {
-      const at = rows.findIndex((r) => r.rank >= myRow.rank);
-      rows.splice(at < 0 ? rows.length : at, 0, myRow);
-    }
-    show(frame(mine[m.field], rows.length, table(rows, m)), status);
+    if (!me()) return show(note(`Sign in to Codeforces to see your ${m.tab.toLowerCase()}.`));
+    loadData();
+    if (profileError) return show(note(`Couldn't read your profile: ${profileError}`));
+    if (!profile) return show(note("Loading…"));
+    const name = m === MODES.college ? profile.org : profile.country;
+    if (!name) return show(note(m.none));
+    if (m === MODES.college && orgError) return show(note(`Couldn't load your college's standings: ${orgError}`));
+    const data = rowsFor(m);
+    if (!data) return show(note(`Loading ${m.tab.toLowerCase()}…`));
+    show(frame(name, data.rows.length, table(data.rows, data.problems, m)), status);
   }
 
   const note = (text) => el("div", "zenith-college-note", text);
   const show = (...nodes) => holder.replaceChildren(...nodes);
 
-  // Codeforces' own standings frame (rounded corners, title bar), copied from the page's table, so the
-  // view looks like the friends standings; only the table inside is Zenith's.
+  // A frame like Codeforces' own standings box: a grey bar with the college or country name and the
+  // number of contestants, then the table.
   function frame(name, n, inner) {
-    const native = nativeTable();
+    const box = el("div", "zenith-college-frame");
     const title = el("div", "zenith-college-caption");
     title.append(el("b", null, name), ` · ${n} contestant${n === 1 ? "" : "s"}`);
-    if (!native) { const box = el("div"); box.append(title, inner); return box; }
-    const copy = native.cloneNode(true);
-    copy.classList.remove("zenith-hidden");
-    copy.classList.add("zenith-college-frame");
-    const old = copy.querySelector("table.standings");
-    old.replaceWith(inner.querySelector("table"));
-    const heading = [...copy.children].find((c) => c.tagName !== "TABLE" && !c.querySelector("table") && c.textContent.trim().length > 0 && !/^(lt|rt|lb|rb)$/.test(c.className));
-    if (heading) heading.replaceChildren(title); else copy.prepend(title);
-    copy.querySelectorAll(".pagination, .contest-status, form").forEach((x) => x.remove());
-    return copy;
+    box.append(title, inner);
+    return box;
   }
 
-  function table(rows, m) {
+  function table(rows, problems, m) {
     const cols = Z.standingsColumns;
     const t = el("table", "standings zenith-mini-standings");
     const head = el("tr");
     head.append(el("th", "top left", "#"), el("th", "top", "Who"), el("th", "top", "="), el("th", "top", "Penalty"));
-    const problems = state.standings.problems || [];
     for (const p of problems) {
       const th = el("th", "top");
       const a = el("a", null, p.index);
@@ -206,14 +260,14 @@
     if (extra) extra.forEach((c, i) => { c.classList.add(cols.cellClass, cols.classes[i]); head.append(c); });
     head.lastChild.classList.add("right");
     t.append(head);
-    const me = Z.signedInHandle().toLowerCase();
+    const mine = lc(me());
     rows.forEach((row, i) => {
       const tr = el("tr");
       const striped = i % 2 === 1;
       const who = el("td", "contestant-cell");
       row.party.members.forEach((m, j) => {
         if (j) who.append(", ");
-        const rating = state.result?.rows.get(m.handle.toLowerCase())?.before ?? null;
+        const rating = state?.result?.rows.get(m.handle.toLowerCase())?.before ?? null;
         who.append(Z.handleLink(m.handle, rating));
       });
       if (row.party.teamName) who.prepend(`${row.party.teamName}: `);
@@ -225,7 +279,7 @@
       if (cells) cells.forEach((c, k) => { c.classList.add(cols.cellClass, cols.classes[k]); tr.append(c); });
       [...tr.cells].forEach((c) => { if (striped) c.classList.add("dark"); });
       tr.lastChild.classList.add("right");
-      if (row.party.members.some((x) => x.handle.toLowerCase() === me)) tr.classList.add("highlighted-row");
+      if (row.party.members.some((x) => lc(x.handle) === mine)) tr.classList.add("highlighted-row");
       if (row.unofficial) tr.title = row.unofficial === "virtual" ? "Your virtual participation, placed by problems and time" : "Your unofficial participation, placed by problems and time";
       t.append(tr);
     });
@@ -236,7 +290,7 @@
       tr.append(td);
       t.append(tr);
     }
-    const wrap = el("div", "datatable");
+    const wrap = el("div", "zenith-college-table");
     wrap.append(t);
     queueMicrotask(() => cols?.refreshVisibility());
     return wrap;
