@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CF Infinity — Codeforces Toolkit",
-  "version": "0.1.0",
+  "version": "0.6.6",
   "description": "All-in-one Codeforces toolkit: live rating graph with rivals, Carrot-accurate standings columns, friends and college standings, friends tracker, profile analytics, rating comparison, solve streak, problem helper and send to editor.",
   "icons": {
     "16": "icons/icon16.png",
@@ -36,6 +36,17 @@
         "https://www.codeforces.com/*"
       ],
       "js": [
+        "src/cf-api.js",
+        "src/friends-online.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://codeforces.com/*",
+        "https://www.codeforces.com/*"
+      ],
+      "js": [
         "src/theme.js"
       ],
       "run_at": "document_start"
@@ -57,6 +68,7 @@
         "src/predict-cf.js",
         "src/codeforces.js",
         "src/college-standings.js",
+        "src/hack-standings.js",
         "src/problem-rating.js"
       ],
       "run_at": "document_idle"
@@ -73,7 +85,8 @@
         "src/cf-api.js",
         "src/predict-cf.js",
         "src/standings.js",
-        "src/college-standings.js"
+        "src/college-standings.js",
+        "src/hack-standings.js"
       ],
       "run_at": "document_idle"
     },
@@ -118,6 +131,7 @@
         "src/cf-api.js",
         "src/problem.js",
         "src/problem-rating.js",
+        "src/friends-data.js",
         "src/friends-submissions.js",
         "src/custom-run.js",
         "src/editor.js"
@@ -137,7 +151,9 @@
         "src/panel.js",
         "src/cf-api.js",
         "src/problem-rating.js",
-        "src/problem-filter.js"
+        "src/friends-data.js",
+        "src/problem-filter.js",
+        "src/friends-column.js"
       ],
       "run_at": "document_idle"
     }

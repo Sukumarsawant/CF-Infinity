@@ -387,7 +387,7 @@
     standingsDelta: true, // Δ column
     standingsRank: true, // rank-up / rank change column
     collegeStandings: true, // College standings tab in the contest menu
-    profileAnalytics: true, // charts on profile pages
+    profileAnalytics: false, // charts on profile pages
     ratingCompare: true, // compare other users on the official rating graph
     solveStreak: true, // solve streak with a fire on profile pages
     problemHelper: true, // timer and solved status on problem pages
@@ -400,6 +400,12 @@
     darkMode: false, // dark theme for Codeforces
     problemFilter: true, // division and problem-letter filters on the problemset
     sendToEditor: true, // "Send to editor" buttons on problem pages
+    friendsOnline: true, // Friends online box in the right column
+    hackStandings: false, // Hack standings tab in the contest menu (off until you turn it on)
+    sharingan: false, // problemset box that lists only what one chosen user solved (off until you turn it on)
+    friendsColumn: false, // Friends column in the problemset table
+    editorFocus: true, // hide Codeforces' right column while the editor is at the side
+    hideListTag: true, // hide the "CF Infinity college" tag Codeforces pins on list standings
   };
   Z.loadSettings = async () => ({ ...Z.SETTINGS_DEFAULTS, ...((await Z.load(Z.SETTINGS_KEY)) || {}) });
   Z.onSettingsChange = (callback) => {

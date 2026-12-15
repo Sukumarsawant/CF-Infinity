@@ -1,0 +1,7 @@
+# Build output and local files
+*.zip
+node_modules/
+.claude/
+.vscode/
+.DS_Store
+Thumbs.db

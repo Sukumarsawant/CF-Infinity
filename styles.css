@@ -193,31 +193,87 @@ html.zenith-side #body { min-width: 0 !important; }
 .zenith-run-side .caption { background: rgba(128,128,128,0.14); color: inherit; }
 .zenith-run-side .zenith-run-grip { display: block; position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 1; }
 .zenith-run-side .zenith-run-inner { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: auto; }
-.zenith-run-side .zenith-run-code { flex: 1; min-height: 200px; resize: none; }
-.zenith-run-head { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin-bottom: 0.4em; }
-.zenith-run-head > * { box-sizing: border-box; height: 30px; margin-top: 0 !important; margin-bottom: 0 !important; }
-.zenith-run-head .zenith-run-lang { padding: 0 6px; }
+.zenith-run-side .zenith-ed { flex: 1 1 auto; height: auto; min-height: 200px; resize: none; }
+.zenith-run-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.zenith-run-bar > * { box-sizing: border-box; height: 30px; margin-top: 0 !important; margin-bottom: 0 !important; }
+.zenith-run-bar .zenith-run-lang { padding: 0 8px; font-weight: 600; font-size: 12px; border-radius: 6px; }
+.zenith-run-spacer { flex: 1; }
+.zenith-run-tool { font: inherit; font-size: 12px; padding: 0 10px; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer; opacity: 0.75; }
+.zenith-run-tool:hover, .zenith-run-tool.zenith-on { opacity: 1; background: rgba(128,128,128,0.16); }
 .zenith-run select, .zenith-run textarea { font: inherit; color: inherit; background: rgba(128,128,128,0.06); border: 1px solid rgba(128,128,128,0.4); border-radius: 5px; }
 .zenith-run textarea:focus, .zenith-run select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); }
 .zenith-run select { padding: 3px 6px; max-width: 100%; }
 .zenith-run-lang { margin-right: 4px; max-width: 280px !important; }
 .zenith-run select option { color: #000; }
-.zenith-run-btn { font: inherit; font-size: 12px; padding: 4px 12px; border: 1px solid rgba(128,128,128,0.5); border-radius: 5px; background: transparent; color: inherit; cursor: pointer; }
-.zenith-run-btn:hover:not(:disabled) { background: rgba(128,128,128,0.14); }
-.zenith-run-btn:first-of-type { background: #3b82f6; border-color: #3b82f6; color: #fff; font-weight: bold; }
-.zenith-run-btn:first-of-type:hover:not(:disabled) { background: #2563eb; }
-.zenith-run-stop { border-color: #dc2626; color: #dc2626; }
+.zenith-run-btn { font: inherit; font-size: 12px; font-weight: 600; padding: 0 14px; border: 1px solid transparent; border-radius: 6px; background: rgba(128,128,128,0.16); color: inherit; cursor: pointer; }
+.zenith-run-btn:hover:not(:disabled) { background: rgba(128,128,128,0.28); }
+.zenith-run-go { background: rgba(124,58,237,0.14); color: #6d28d9; }
+.zenith-run-go:hover:not(:disabled) { background: rgba(124,58,237,0.24); }
+html.zenith-dark .zenith-run-go { color: #c4b5fd; }
+.zenith-run-stop { background: transparent; border-color: #dc2626; color: #dc2626; }
 .zenith-run-btn[hidden] { display: none; }
 .zenith-run-btn:disabled { opacity: 0.5; cursor: default; }
-.zenith-run-note { margin: 0 0 0.6em; font-size: 11px; }
-.zenith-run-code { display: block; width: 100%; box-sizing: border-box; min-height: 320px; padding: 10px; font: 13px/1.5 Consolas, "Courier New", monospace; tab-size: 4; resize: vertical; }
+.zenith-run-note { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 11px; }
+.zenith-run-note-x { margin-left: auto; font: inherit; font-size: 15px; line-height: 1; padding: 0 6px; color: inherit; background: transparent; border: 0; border-radius: 4px; cursor: pointer; opacity: 0.6; }
+.zenith-run-note-x:hover { opacity: 1; background: rgba(128,128,128,0.2); }
+/* The editor: gutter + coloured code under a transparent textarea. All three share one font and padding. */
+.zenith-ed { --ed-font: 13px/1.55 "JetBrains Mono", Consolas, "Courier New", monospace; display: flex; height: 340px; min-height: 160px; resize: vertical; overflow: hidden; border: 1px solid var(--ed-line, rgba(128,128,128,0.35)); border-radius: 8px; }
+.zenith-ed-gut { flex: none; margin: 0; box-sizing: content-box; padding: 10px 8px 30px 0; text-align: right; font: var(--ed-font); color: rgba(128,128,128,0.8); background: rgba(128,128,128,0.08); border-right: 1px solid rgba(128,128,128,0.2); overflow: hidden; user-select: none; }
+.zenith-ed-stack { position: relative; flex: 1; min-width: 0; }
+.zenith-ed-hl, .zenith-run .zenith-ed .zenith-run-code { position: absolute; inset: 0; margin: 0; box-sizing: border-box; padding: 10px 10px; font: var(--ed-font); tab-size: 4; white-space: pre; word-spacing: 0; letter-spacing: 0; border: 0; border-radius: 0; }
+.zenith-ed-hl { padding-bottom: 30px; padding-right: 30px; overflow: hidden; pointer-events: none; color: inherit; background: transparent; }
+.zenith-run .zenith-ed .zenith-run-code { display: block; width: 100%; height: 100%; resize: none; overflow: auto; background: transparent !important; color: transparent !important; -webkit-text-fill-color: transparent; caret-color: currentColor; outline: none; box-shadow: none; }
+.zenith-run .zenith-ed .zenith-run-code::placeholder { -webkit-text-fill-color: rgba(128,128,128,0.7); }
+.zenith-ed:focus-within { border-color: #7c3aed; box-shadow: 0 0 0 2px rgba(124,58,237,0.2); }
+/* Colours come from variables so a theme only has to set them. Auto = light, or dark when the page is dark. */
+.zenith-ed { --ed-bg: #fafafa; --ed-fg: #24292f; --ed-gut-bg: #f0f0f0; --ed-gut-fg: #9aa0a6; --ed-line: rgba(128,128,128,0.35); --ed-sel: rgba(124,58,237,0.25);
+  --tk-k: #c2255c; --tk-t: #0b7285; --tk-s: #2b8a3e; --tk-c: #868e96; --tk-n: #d9480f; --tk-p: #9c36b5; --tk-f: #1c7ed6; }
+html.zenith-dark .zenith-ed:not([data-theme]) { --ed-bg: #1b1d1e; --ed-fg: #e8e6e3; --ed-gut-bg: #202324; --ed-gut-fg: #6b7280; --ed-sel: rgba(124,58,237,0.4);
+  --tk-k: #ff7b9c; --tk-t: #66d9e8; --tk-s: #8ce99a; --tk-c: #9aa0a6; --tk-n: #ffa94d; --tk-p: #da77f2; --tk-f: #74c0fc; }
+.zenith-ed { background: var(--ed-bg); border-color: var(--ed-line); }
+.zenith-ed .zenith-ed-gut { background: var(--ed-gut-bg); color: var(--ed-gut-fg); }
+.zenith-ed .zenith-ed-hl { color: var(--ed-fg); }
+.zenith-run .zenith-ed .zenith-run-code { caret-color: var(--ed-fg); }
+.zenith-run .zenith-ed .zenith-run-code::selection { background: var(--ed-sel); }
+.zenith-ed .zh-k { color: var(--tk-k); } .zenith-ed .zh-t { color: var(--tk-t); } .zenith-ed .zh-s { color: var(--tk-s); } .zenith-ed .zh-c { color: var(--tk-c); font-style: italic; }
+.zenith-ed .zh-n { color: var(--tk-n); } .zenith-ed .zh-p { color: var(--tk-p); } .zenith-ed .zh-f { color: var(--tk-f); }
+.zenith-ed[data-theme="vs-dark"] { --ed-bg:#1e1e1e; --ed-fg:#d4d4d4; --ed-gut-bg:#1e1e1e; --ed-gut-fg:#858585; --ed-line:#3c3c3c; --ed-sel:#264f78; --tk-k:#569cd6; --tk-t:#4ec9b0; --tk-s:#ce9178; --tk-c:#6a9955; --tk-n:#b5cea8; --tk-p:#c586c0; --tk-f:#dcdcaa; }
+.zenith-ed[data-theme="vs-light"] { --ed-bg:#ffffff; --ed-fg:#000000; --ed-gut-bg:#ffffff; --ed-gut-fg:#237893; --ed-line:#d4d4d4; --ed-sel:#add6ff; --tk-k:#0000ff; --tk-t:#267f99; --tk-s:#a31515; --tk-c:#008000; --tk-n:#098658; --tk-p:#af00db; --tk-f:#795e26; }
+.zenith-ed[data-theme="monokai"] { --ed-bg:#272822; --ed-fg:#f8f8f2; --ed-gut-bg:#272822; --ed-gut-fg:#90908a; --ed-line:#3e3d32; --ed-sel:#49483e; --tk-k:#f92672; --tk-t:#66d9ef; --tk-s:#e6db74; --tk-c:#75715e; --tk-n:#ae81ff; --tk-p:#a6e22e; --tk-f:#a6e22e; }
+.zenith-ed[data-theme="dracula"] { --ed-bg:#282a36; --ed-fg:#f8f8f2; --ed-gut-bg:#282a36; --ed-gut-fg:#6272a4; --ed-line:#44475a; --ed-sel:#44475a; --tk-k:#ff79c6; --tk-t:#8be9fd; --tk-s:#f1fa8c; --tk-c:#6272a4; --tk-n:#bd93f9; --tk-p:#ff79c6; --tk-f:#50fa7b; }
+.zenith-ed[data-theme="one-dark"] { --ed-bg:#282c34; --ed-fg:#abb2bf; --ed-gut-bg:#282c34; --ed-gut-fg:#636d83; --ed-line:#3b4048; --ed-sel:#3e4451; --tk-k:#c678dd; --tk-t:#e5c07b; --tk-s:#98c379; --tk-c:#5c6370; --tk-n:#d19a66; --tk-p:#c678dd; --tk-f:#61afef; }
+.zenith-ed[data-theme="github-dark"] { --ed-bg:#0d1117; --ed-fg:#c9d1d9; --ed-gut-bg:#0d1117; --ed-gut-fg:#6e7681; --ed-line:#30363d; --ed-sel:#264f78; --tk-k:#ff7b72; --tk-t:#79c0ff; --tk-s:#a5d6ff; --tk-c:#8b949e; --tk-n:#79c0ff; --tk-p:#ff7b72; --tk-f:#d2a8ff; }
+.zenith-ed[data-theme="github-light"] { --ed-bg:#ffffff; --ed-fg:#24292f; --ed-gut-bg:#ffffff; --ed-gut-fg:#8c959f; --ed-line:#d0d7de; --ed-sel:#b6e3ff; --tk-k:#cf222e; --tk-t:#0550ae; --tk-s:#0a3069; --tk-c:#6e7781; --tk-n:#0550ae; --tk-p:#cf222e; --tk-f:#8250df; }
+.zenith-ed[data-theme="solarized-dark"] { --ed-bg:#002b36; --ed-fg:#839496; --ed-gut-bg:#002b36; --ed-gut-fg:#586e75; --ed-line:#073642; --ed-sel:#073642; --tk-k:#859900; --tk-t:#b58900; --tk-s:#2aa198; --tk-c:#586e75; --tk-n:#d33682; --tk-p:#cb4b16; --tk-f:#268bd2; }
+.zenith-ed[data-theme="solarized-light"] { --ed-bg:#fdf6e3; --ed-fg:#657b83; --ed-gut-bg:#fdf6e3; --ed-gut-fg:#93a1a1; --ed-line:#eee8d5; --ed-sel:#eee8d5; --tk-k:#859900; --tk-t:#b58900; --tk-s:#2aa198; --tk-c:#93a1a1; --tk-n:#d33682; --tk-p:#cb4b16; --tk-f:#268bd2; }
+.zenith-ed[data-theme="nord"] { --ed-bg:#2e3440; --ed-fg:#d8dee9; --ed-gut-bg:#2e3440; --ed-gut-fg:#616e88; --ed-line:#3b4252; --ed-sel:#434c5e; --tk-k:#81a1c1; --tk-t:#8fbcbb; --tk-s:#a3be8c; --tk-c:#616e88; --tk-n:#b48ead; --tk-p:#5e81ac; --tk-f:#88c0d0; }
+.zenith-ed[data-theme="tokyo-night"] { --ed-bg:#1a1b26; --ed-fg:#a9b1d6; --ed-gut-bg:#1a1b26; --ed-gut-fg:#4b5263; --ed-line:#292e42; --ed-sel:#283457; --tk-k:#bb9af7; --tk-t:#2ac3de; --tk-s:#9ece6a; --tk-c:#565f89; --tk-n:#ff9e64; --tk-p:#bb9af7; --tk-f:#7aa2f7; }
+.zenith-ed[data-theme="gruvbox-dark"] { --ed-bg:#282828; --ed-fg:#ebdbb2; --ed-gut-bg:#282828; --ed-gut-fg:#7c6f64; --ed-line:#3c3836; --ed-sel:#504945; --tk-k:#fb4934; --tk-t:#fabd2f; --tk-s:#b8bb26; --tk-c:#928374; --tk-n:#d3869b; --tk-p:#fe8019; --tk-f:#8ec07c; }
+.zenith-ed[data-theme="night-owl"] { --ed-bg:#011627; --ed-fg:#d6deeb; --ed-gut-bg:#011627; --ed-gut-fg:#4b6479; --ed-line:#122d42; --ed-sel:#1d3b53; --tk-k:#c792ea; --tk-t:#addb67; --tk-s:#ecc48d; --tk-c:#637777; --tk-n:#f78c6c; --tk-p:#c792ea; --tk-f:#82aaff; }
+.zenith-run-theme { max-width: 150px; padding: 0 6px; font-size: 12px; border-radius: 6px; }
+/* Template panel */
+.zenith-tpl { margin-bottom: 8px; padding: 10px; border: 1px solid rgba(128,128,128,0.35); border-radius: 8px; background: rgba(128,128,128,0.06); }
+.zenith-tpl[hidden] { display: none; }
+.zenith-tpl-title { font-weight: 600; font-size: 12px; margin-bottom: 6px; }
+.zenith-run .zenith-tpl-text { display: block; width: 100%; box-sizing: border-box; height: 150px; padding: 8px 10px; font: 12px/1.5 Consolas, "Courier New", monospace; tab-size: 4; white-space: pre; resize: vertical; }
+.zenith-tpl-auto { display: flex; align-items: center; gap: 6px; margin: 8px 0; font-size: 12px; cursor: pointer; }
+.zenith-tpl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.zenith-tpl-actions .zenith-run-btn { height: 28px; }
+.zenith-tpl-msg { font-size: 12px; color: #16a34a; }
 .zenith-run-io { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 0.7em; }
 .zenith-run-label { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: bold; font-size: 12px; }
 .zenith-run-label select { font-size: 11px; font-weight: normal; padding: 1px 4px; }
 .zenith-run-input { display: block; width: 100%; box-sizing: border-box; min-height: 100px; padding: 6px 8px; font: 12px/1.45 Consolas, monospace; resize: vertical; }
 .zenith-run-output { margin: 0; min-height: 100px; max-height: 260px; overflow: auto; padding: 6px 8px; background: rgba(128,128,128,0.06); border: 1px solid rgba(128,128,128,0.3); border-radius: 5px; font: 12px/1.45 Consolas, monospace; white-space: pre-wrap; }
 .zenith-run-status { margin-top: 4px; font-size: 12px; white-space: pre-line; word-break: break-word; }
-.zenith-run-result { margin-top: 6px; font-size: 12px; }
+.zenith-run-results { margin-top: 10px; }
+.zenith-run-result { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; padding: 8px 12px; font-size: 12px; border-radius: 8px; background: rgba(128,128,128,0.1); }
+.zenith-run-result.zenith-ok { background: rgba(22,163,74,0.12); }
+.zenith-run-result.zenith-warn { background: rgba(217,119,6,0.14); }
+.zenith-run-name { font-weight: 600; }
+.zenith-run-pill { margin-left: auto; font-weight: 700; }
+.zenith-run-time { opacity: 0.75; }
+.zenith-run-result .zenith-run-output { flex: 1 0 100%; }
 .zenith-run-result .zenith-run-output { min-height: 0; margin-top: 3px; }
 .zenith-run .zenith-ok { color: #16a34a; }
 .zenith-run .zenith-warn { color: #d97706; }
@@ -284,5 +340,160 @@ html.zenith-side #body { min-width: 0 !important; }
 .zenith-pnote { color: #888; font-size: 1.1rem; margin-top: 0.4em; text-align: center; min-height: 14px; }
 .zenith-pmore-row { text-align: center; margin: 8px 0 14px; }
 .zenith-pmore { border: 1px solid #b9b9b9; background: #f6f6f6; border-radius: 3px; padding: 3px 14px; cursor: pointer; }
-.zenith-run-submit { margin-left: auto; background: #3b5998 !important; border-color: #3b5998 !important; color: #fff !important; }
+.zenith-run .zenith-run-submit { background: #7c3aed; color: #fff; }
+.zenith-run .zenith-run-submit:hover:not(:disabled) { background: #6d28d9; }
 .zenith-run-note { color: #8a6d3b; }
+
+/* ---- Editor docked at the side: the right-hand column goes, so the statement gets the room ---- */
+html.zenith-side-focus #sidebar { display: none !important; }
+html.zenith-side-focus #body .content-with-sidebar, html.zenith-side-focus #pageContent.content-with-sidebar { margin-right: 0 !important; width: auto !important; max-width: none !important; }
+
+/* ---- Friends' submissions: the + that opens the add box ---- */
+.zenith-friends-box .caption { position: relative; }
+.zenith-friends-plus { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; font: 700 16px/1 Arial, sans-serif; color: inherit; background: transparent; border: 1px solid rgba(128,128,128,0.5); border-radius: 50%; cursor: pointer; opacity: 0.8; }
+.zenith-friends-plus:hover, .zenith-friends-plus.zenith-on { opacity: 1; background: rgba(128,128,128,0.2); }
+.zenith-friends-add[hidden] { display: none; }
+.zenith-friends-missed { padding-top: 4px; }
+
+/* ---- Problemset: friends' badges, inside the problem's name cell ---- */
+.zenith-fwrap { float: right; display: inline-flex; align-items: center; margin: 1px 0 0 8px; cursor: default; --zenith-fb: #fff; }
+tr:nth-child(odd) .zenith-fwrap, td.dark .zenith-fwrap { --zenith-fb: #f8f8f8; }
+html.zenith-dark .zenith-fwrap { --zenith-fb: #181a1b; }
+html.zenith-dark td.dark .zenith-fwrap { --zenith-fb: #202324; }
+.zenith-fbadge { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font: 700 11px/1 Arial, sans-serif; box-shadow: 0 0 0 2px var(--zenith-fb, #fff); box-sizing: border-box; }
+.zenith-fwrap .zenith-fbadge + .zenith-fbadge { margin-left: -6px; }
+.zenith-fmore { background: #6b7280; font-size: 10px; }
+.zenith-fpop { position: absolute; z-index: 1000; min-width: 170px; padding: 8px 12px; background: #fff; color: #222; border: 1px solid rgba(128,128,128,0.4); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.2); font-size: 12px; }
+html.zenith-dark .zenith-fpop { background: #242728; color: #e8e6e3; }
+.zenith-fpop-title { font-weight: 700; opacity: 0.65; margin-bottom: 6px; }
+.zenith-fpop-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.zenith-fpop-row .zenith-fbadge { width: 18px; height: 18px; font-size: 10px; box-shadow: none; }
+
+/* ---- Friends' submissions: what happened after Add ---- */
+.zenith-friends-msg { margin: 0; padding: 0 0.9em 0.7em; font-size: 12px; font-weight: 600; }
+.zenith-friends-msg[hidden] { display: none; }
+.zenith-friends-good { color: #16a34a; }
+.zenith-friends-bad { color: #d97706; }
+
+/* ---- Editor: icon buttons and the settings popover ---- */
+.zenith-run-iconbtn { min-width: 30px; padding: 0 8px; font-size: 14px; font-weight: 600; }
+.zenith-ed-setrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 0; font-size: 12px; font-weight: 600; }
+.zenith-ed-setrow select { min-width: 180px; height: 28px; }
+.zenith-run-note-text { margin-top: 6px; font-size: 11px; opacity: 0.7; }
+
+/* ---- Editor looks: LeetCode and CodeChef. Colours only (panels, buttons, fields, code), light and dark. ---- */
+.zenith-run[data-edstyle] { background: var(--st-bg) !important; color: var(--st-fg) !important; border-color: var(--st-border) !important; }
+.zenith-run[data-edstyle] .caption { background: var(--st-panel) !important; color: var(--st-fg) !important; border-color: var(--st-border) !important; }
+.zenith-run[data-edstyle] .zenith-run-view { color: var(--st-muted); }
+.zenith-run[data-edstyle] .zenith-run-view.zenith-on { background: var(--st-btn-bg); color: var(--st-fg); }
+.zenith-run[data-edstyle] .zenith-run-bar { background: transparent; }
+.zenith-run[data-edstyle] .zenith-tpl { background: var(--st-panel); border-color: var(--st-border); color: var(--st-fg); }
+.zenith-run[data-edstyle] select, .zenith-run[data-edstyle] .zenith-run-input, .zenith-run[data-edstyle] .zenith-tpl-text, .zenith-run[data-edstyle] .zenith-sh-input {
+  background: var(--st-field) !important; color: var(--st-fg) !important; border: 1px solid var(--st-border) !important; }
+.zenith-run[data-edstyle] select option { background: var(--st-panel); color: var(--st-fg); }
+.zenith-run[data-edstyle] .zenith-run-output { background: var(--st-field); color: var(--st-fg); border-color: var(--st-border); }
+.zenith-run[data-edstyle] .zenith-run-label, .zenith-run[data-edstyle] .zenith-run-status { color: var(--st-fg); }
+.zenith-run[data-edstyle] .zenith-run-note, .zenith-run[data-edstyle] .zenith-run-note-text { color: var(--st-muted); }
+.zenith-run[data-edstyle] .zenith-run-tool { color: var(--st-muted); opacity: 1; }
+.zenith-run[data-edstyle] .zenith-run-tool:hover, .zenith-run[data-edstyle] .zenith-run-tool.zenith-on { color: var(--st-fg); background: var(--st-btn-bg); }
+.zenith-run[data-edstyle] .zenith-run-btn { background: var(--st-btn-bg); color: var(--st-btn-fg); border: 0; border-radius: 6px; font-weight: 600; }
+.zenith-run[data-edstyle] .zenith-run-btn:hover:not(:disabled) { filter: brightness(1.12); background: var(--st-btn-bg); }
+.zenith-run[data-edstyle] .zenith-run-go { background: var(--st-run-bg); color: var(--st-run-fg); }
+.zenith-run[data-edstyle] .zenith-run-go:hover:not(:disabled) { background: var(--st-run-bg); }
+.zenith-run[data-edstyle] .zenith-run-submit { background: var(--st-sub-bg); color: var(--st-sub-fg); }
+.zenith-run[data-edstyle] .zenith-run-stop { background: transparent; border: 1px solid #ef4444; color: #ef4444; }
+.zenith-run[data-edstyle] .zenith-run-result { background: var(--st-field); }
+.zenith-run[data-edstyle] .zenith-run-result.zenith-ok .zenith-run-pill, .zenith-run[data-edstyle] .zenith-run .zenith-ok { color: var(--st-good); }
+.zenith-run[data-edstyle] .zenith-ed:not([data-theme]) { --ed-bg: var(--st-ed-bg); --ed-fg: var(--st-ed-fg); --ed-gut-bg: var(--st-gut-bg); --ed-gut-fg: var(--st-gut-fg); --ed-line: var(--st-border); --ed-sel: var(--st-sel);
+  --tk-k: var(--st-k); --tk-t: var(--st-t); --tk-s: var(--st-s); --tk-c: var(--st-c); --tk-n: var(--st-n); --tk-p: var(--st-p); --tk-f: var(--st-f); }
+.zenith-run[data-edstyle] .zenith-ed-gut { border-right: 0; }
+.zenith-run[data-edstyle] .zenith-ed { border-radius: 6px; }
+
+/* LeetCode: light */
+.zenith-run[data-edstyle="leetcode"] { --st-bg: #ffffff; --st-panel: #f7f8fa; --st-field: #f7f8fa; --st-border: #e6e8eb; --st-fg: #262626; --st-muted: #8a8f98;
+  --st-btn-bg: rgba(0,0,0,0.06); --st-btn-fg: #262626; --st-run-bg: rgba(0,0,0,0.06); --st-run-fg: #262626; --st-sub-bg: #2cbb5d; --st-sub-fg: #ffffff; --st-good: #2cbb5d;
+  --st-ed-bg: #ffffff; --st-ed-fg: #262626; --st-gut-bg: #ffffff; --st-gut-fg: #a0a4ab; --st-sel: #add6ff;
+  --st-k: #0000ff; --st-t: #267f99; --st-s: #a31515; --st-c: #008000; --st-n: #098658; --st-p: #af00db; --st-f: #795e26; }
+/* LeetCode: dark */
+html.zenith-dark .zenith-run[data-edstyle="leetcode"] { --st-bg: #282828; --st-panel: #333333; --st-field: #1f1f1f; --st-border: #3e3e3e; --st-fg: #eff1f6; --st-muted: #9aa0a6;
+  --st-btn-bg: rgba(255,255,255,0.1); --st-btn-fg: #eff1f6; --st-run-bg: rgba(255,255,255,0.1); --st-run-fg: #eff1f6; --st-sub-bg: #2cbb5d; --st-sub-fg: #ffffff; --st-good: #2cbb5d;
+  --st-ed-bg: #282828; --st-ed-fg: #d4d4d4; --st-gut-bg: #282828; --st-gut-fg: #858585; --st-sel: #264f78;
+  --st-k: #569cd6; --st-t: #4ec9b0; --st-s: #ce9178; --st-c: #6a9955; --st-n: #b5cea8; --st-p: #c586c0; --st-f: #dcdcaa; }
+
+/* CodeChef: light */
+.zenith-run[data-edstyle="codechef"] { --st-bg: #ffffff; --st-panel: #f4f6f9; --st-field: #f4f6f9; --st-border: #dfe3ea; --st-fg: #1f2933; --st-muted: #6b7684;
+  --st-btn-bg: #e8edf4; --st-btn-fg: #1f2933; --st-run-bg: #2a6fc0; --st-run-fg: #ffffff; --st-sub-bg: #1d4f91; --st-sub-fg: #ffffff; --st-good: #1f9d55;
+  --st-ed-bg: #ffffff; --st-ed-fg: #1f2933; --st-gut-bg: #f2f4f8; --st-gut-fg: #8b95a3; --st-sel: #cfe2ff;
+  --st-k: #0b57d0; --st-t: #0b7a75; --st-s: #b5481a; --st-c: #6b7684; --st-n: #8a4fd6; --st-p: #8a4fd6; --st-f: #1d4f91; }
+/* CodeChef: dark */
+html.zenith-dark .zenith-run[data-edstyle="codechef"] { --st-bg: #1f2023; --st-panel: #25262b; --st-field: #1a1b1e; --st-border: #2f3137; --st-fg: #e8e9ec; --st-muted: #9a9fa8;
+  --st-btn-bg: #2a2c31; --st-btn-fg: #e8e9ec; --st-run-bg: #2a6fc0; --st-run-fg: #ffffff; --st-sub-bg: #1d4f91; --st-sub-fg: #ffffff; --st-good: #34c274;
+  --st-ed-bg: #1f2022; --st-ed-fg: #e8e9ec; --st-gut-bg: #25282d; --st-gut-fg: #8b95a3; --st-sel: #2f4f7a;
+  --st-k: #6fa8ff; --st-t: #7fd6c2; --st-s: #e6b673; --st-c: #8a8f98; --st-n: #d19a66; --st-p: #c678dd; --st-f: #61afef; }
+
+/* Page styles must not move the editor's inner parts. */
+.zenith-run .zenith-ed { align-items: stretch; padding: 0; }
+.zenith-run .zenith-ed pre, .zenith-run .zenith-ed textarea { margin: 0 !important; }
+.zenith-run .zenith-ed .zenith-ed-gut { border-top: 0; border-bottom: 0; }
+
+/* ---- Sharingan box ---- */
+.zenith-sh-input { display: block; width: 100%; box-sizing: border-box; padding: 4px 6px; margin-bottom: 8px; font: inherit; font-size: 1.3rem; color: inherit; background: transparent; border: 1px solid #aaa; }
+.zenith-sh-mine { display: flex; align-items: center; gap: 6px; font-size: 1.2rem; cursor: pointer; }
+.zenith-sharingan[hidden] { display: none; }
+.zenith-eye { display: inline-block; width: 1.7em; height: 1.7em; vertical-align: -0.5em; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-50 -50 100 100%22%3E %3Ccircle r=%2248%22 fill=%22%23d9181f%22 stroke=%22%231b1b1b%22 stroke-width=%223.5%22/%3E %3Ccircle r=%2233%22 fill=%22none%22 stroke=%22%231b1b1b%22 stroke-width=%222.4%22/%3E %3Ccircle r=%228.5%22 fill=%22%231b1b1b%22/%3E %3Cg fill=%22%231b1b1b%22%3E %3Cg%3E %3Ccircle cx=%220%22 cy=%22-22%22 r=%227.5%22/%3E %3Cpath d=%22M-7.2 -24 C-16 -16 -12 -7 -3 -8 C-8 -11 -8 -17 -7.2 -24Z%22/%3E %3C/g%3E %3Cg transform=%22rotate(120)%22%3E %3Ccircle cx=%220%22 cy=%22-22%22 r=%227.5%22/%3E %3Cpath d=%22M-7.2 -24 C-16 -16 -12 -7 -3 -8 C-8 -11 -8 -17 -7.2 -24Z%22/%3E %3C/g%3E %3Cg transform=%22rotate(240)%22%3E %3Ccircle cx=%220%22 cy=%22-22%22 r=%227.5%22/%3E %3Cpath d=%22M-7.2 -24 C-16 -16 -12 -7 -3 -8 C-8 -11 -8 -17 -7.2 -24Z%22/%3E %3C/g%3E %3C/g%3E %3C/svg%3E") center / contain no-repeat; }
+
+/* ---- Hack standings ---- */
+.zenith-hacks { margin-bottom: 1em; }
+.zenith-hacks[hidden] { display: none; }
+.zenith-hacks-table { width: 100%; }
+.zenith-hacks-table td.contestant-cell { text-align: left; padding-left: 1em; }
+.zenith-hacks-table td, .zenith-hacks-table th { padding-top: 0.4em; padding-bottom: 0.4em; text-align: center; }
+.zenith-hacks-refresh, .zenith-hacks-more { margin-left: 0.6em; font-size: 12px; cursor: pointer; border: 1px solid #bbb; border-radius: 3px; background: #f5f5f5; color: #333; padding: 1px 8px; }
+.zenith-hacks-more { display: block; margin: 0.6em 0 0; }
+.zenith-hacks-refresh:disabled { opacity: 0.6; cursor: default; }
+.zenith-hacks-defenders { margin-top: 1em; font-size: 13px; }
+.zenith-hacks-defenders ol { margin: 0.3em 0 0 1.6em; padding: 0; }
+html.zenith-dark .zenith-hacks-refresh, html.zenith-dark .zenith-hacks-more { background: #2a2c2e; color: #d8d4cf; border-color: #4a4d50; }
+
+.zenith-sh-power { margin: 0 0.8em 0 0.6em; font-size: 12px; cursor: pointer; user-select: none; }
+.zenith-sh-power input { vertical-align: middle; margin-right: 2px; }
+
+/* Sharingan: red on/off switch and the one-time "i" note */
+.zenith-sh-switch { appearance: none; -webkit-appearance: none; width: 30px; height: 16px; border-radius: 8px; background: #b9b9b9; position: relative; cursor: pointer; vertical-align: middle; margin: 0 !important; transition: background 0.15s; }
+.zenith-sh-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+.zenith-sh-switch:checked { background: #d0121f; }
+.zenith-sh-switch:checked::after { left: 16px; }
+.zenith-sh-i { margin-left: 6px; width: 16px; height: 16px; padding: 0; border: 1px solid #888; border-radius: 50%; background: transparent; color: #666; font: italic bold 11px/14px Georgia, serif; cursor: pointer; vertical-align: middle; }
+.zenith-sh-i:hover { border-color: #d0121f; color: #d0121f; }
+.zenith-sh-info { position: relative; margin-bottom: 0.7em; padding: 6px 22px 6px 8px; border: 1px solid rgba(128,128,128,0.4); border-radius: 4px; background: rgba(128,128,128,0.1); font-size: 1.1rem; line-height: 1.35; text-align: left; }
+.zenith-sh-info[hidden] { display: none; }
+.zenith-sh-x { position: absolute; top: 0; right: 2px; border: 0; background: transparent; color: inherit; font-size: 16px; line-height: 1; cursor: pointer; opacity: 0.6; }
+.zenith-sh-x:hover { opacity: 1; }
+
+/* ---- Friends online (right column) ---- */
+.zenith-online-body { padding: 0.4em 0.5em 0.5em; }
+.zenith-online-count { display: inline-block; min-width: 1.5em; padding: 0 0.45em; border-radius: 999px; background: #1f9d55; color: #fff; font-size: 0.8em; line-height: 1.6; text-align: center; vertical-align: 2px; }
+.zenith-online-count[hidden] { display: none; }
+.zenith-online-scroll { max-height: 260px; overflow-y: auto; margin: 0 -0.2em; padding: 0 0.2em; }
+.zenith-online-list { list-style: none; margin: 0; padding: 0; }
+.zenith-online-row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; border-bottom: 1px solid rgba(128,128,128,0.18); }
+.zenith-online-row:last-child { border-bottom: 0; }
+.zenith-online-row a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; }
+.zenith-online-av { position: relative; flex: none; width: 26px; height: 26px; }
+.zenith-online-av img, .zenith-online-ini { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; display: block; background: rgba(128,128,128,0.25); }
+.zenith-online-ini { text-align: center; line-height: 26px; font-size: 12px; font-weight: bold; color: #555; }
+.zenith-online-dot { position: absolute; right: -1px; bottom: -1px; width: 9px; height: 9px; border-radius: 50%; background: #1f9d55; border: 2px solid #fff; box-sizing: content-box; }
+.zenith-online-ago { flex: none; font-size: 11px; color: #888; }
+.zenith-online-now .zenith-online-ago { color: #1f9d55; font-weight: bold; }
+.zenith-online-empty { padding: 0.5em 0.2em; color: #888; font-size: 1.15rem; line-height: 1.35; }
+.zenith-online-foot { display: flex; align-items: center; gap: 8px; margin-top: 0.4em; font-size: 11px; color: #888; }
+.zenith-online-stamp { margin-left: auto; }
+.zenith-online-link { border: 0; background: transparent; padding: 0; color: #3b5998; font: inherit; cursor: pointer; text-decoration: underline; }
+html.zenith-dark .zenith-online-dot { border-color: #181a1b; }
+html.zenith-dark .zenith-online-link { color: #8ab4f8; }
+
+/* ---- Fold-up button for our sidebar boxes ---- */
+.zenith-online .caption, .zenith-friends-box .caption, .zenith-pfilter .caption, .zenith-tagsbox .caption { position: relative; }
+.zenith-box-collapse { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; padding: 0; border: 1px solid rgba(128,128,128,0.45); border-radius: 4px; background: transparent; color: inherit; font: bold 14px/16px Arial, sans-serif; cursor: pointer; opacity: 0.6; }
+.zenith-box-collapse:hover { opacity: 1; }
+.zenith-box-folded > :not(.caption) { display: none !important; }

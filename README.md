@@ -1,145 +1,179 @@
 <p align="center"><img src="icons/icon128.png" width="96" alt="CF Infinity logo"></p>
 
-# CF Infinity — Codeforces Toolkit
+<h1 align="center">CF Infinity — Codeforces Toolkit</h1>
 
-An all-in-one Chrome/Edge Manifest V3 extension for Codeforces, so you don't need a separate extension for each job. Click the CF Infinity icon to open its settings page, where each feature can be switched on or off, or found with the search box.
+<p align="center">
+  Every Codeforces extension you use, in one.<br>
+  Live rating graph · Carrot standings columns · college &amp; country standings · hack standings · dark mode ·
+  an in-page code editor · friends tracking · Sharingan · profile analytics · and an on/off switch for each of them.
+</p>
 
-CF Infinity hasn't launched yet, so it's numbered 0.x; 1.0.0 will be the launch. Source and downloads: https://github.com/Sukumarsawant/CF-Infinity
+<p align="center">
+  <a href="https://github.com/Sukumarsawant/CF-Infinity/releases/tag/v0"><b>Download</b></a> ·
+  <a href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?labels=enhancement&title=Feature+request%3A+">Request a feature</a> ·
+  <a href="https://github.com/Sukumarsawant/CF-Infinity/issues">Report a problem</a>
+</p>
+
+<p align="center"><img src="docs/problemset.png" alt="The Codeforces problemset with CF Infinity's Pick problems, Sharingan and Friends online boxes" width="860"></p>
+
+> The screenshots on this page use made-up handles and sample data, so nobody's real account is shown.
+
+CF Infinity is a Manifest V3 extension for Chrome, Edge and Firefox (128 or newer). It has no build step and no server of its own: it talks to the public Codeforces API and the Codeforces pages you already have open, and keeps its data on your device. Click its toolbar icon to open the settings page, where every feature can be switched on or off.
+
+## What's inside
+
+| | Feature | In one line |
+| --- | --- | --- |
+| 📈 | **Live rating graph** | Predicted rating during a contest, with rivals on the same graph |
+| 🥕 | **Standings columns** | Π performance, Δ rating change and ⮭ rank-up, matching Carrot exactly |
+| 🏫 | **College and country standings** | Tabs on the standings page for your organization and your country |
+| 🔨 | **Hack standings** | Ranks a contest's hackers by points, with hacks per problem *(off by default)* |
+| 🌙 | **Dark mode** | Rebuilt the way Dark Reader's dynamic mode works, with a ☾ button in the header |
+| ⌨️ | **Code editor** | Write and run code under the problem or beside it, with LeetCode and CodeChef looks and 14 colour themes |
+| 🎯 | **Pick problems** | Only Div 2 B? Choose a division and letters, then sort, and the table follows |
+| 👁 | **Sharingan** | Type any user and the problemset lists only what they solved *(off by default)* |
+| 🟢 | **Friends online** | Which of the friends you track are on Codeforces right now |
+| 👥 | **Friends tracker, submissions and badges** | Who solved the problem you're reading, and what your friends have been up to |
+| 📊 | **Profile analytics** | Rating heatmap, problem ratings, tags, unsolved problems *(off by default)* |
+| 🔥 | **Solve streak, compare users** | Days in a row with an accepted solution; other handles drawn on the official rating graph |
+| 🧰 | **Problem helper** | Hidden rating and tags, solved status, timer, problem ratings, send to editor |
+
+## Code editor
+
+<p align="center">
+  <img src="docs/editor-leetcode.png" alt="The editor with the LeetCode look in dark mode" width="49%">
+  <img src="docs/editor-codechef.png" alt="The editor with the CodeChef look" width="49%">
+</p>
+
+A code editor sits on every problem page and runs your code with Codeforces' own **Custom Invocation** (the Custom test tab), so nothing runs on CF Infinity's side. You need to be signed in to Codeforces.
+
+- **Layouts:** under the problem, or side by side with the problem on the left (drag the edge to resize). In the side layout Codeforces' right column is hidden so the problem gets the room; the *Focus mode* switch turns that off.
+- **Looks:** the ⚙ button opens **Look** (CF Infinity, LeetCode or CodeChef) and **Colour theme**. A look restyles the whole editor, in light and dark, and follows the ☾ button. The colour themes are VS Code Dark+ and Light+, Monokai, Dracula, One Dark, GitHub Dark and Light, Solarized Dark and Light, Nord, Tokyo Night, Gruvbox and Night Owl.
+- **Templates:** `{ }` opens a panel where you write the starter code for each language (C++, Python, Java, Rust, Go). With *Start new problems with this template* ticked, a problem you haven't touched opens with it. **↺** puts the template back.
+- **Running:** **Run** (or Ctrl+Enter) uses your own input or a sample; **Run all samples** marks each sample *Passed* or *Wrong answer* with your output beside the expected one; **Stop** cancels; **Submit** sends the code to Codeforces after you confirm. Your code is kept per problem.
+- **Honest warning:** Run and Submit use Codeforces' own servers, so they can be slow during big contests. The editor says so once, and you can close the note for good.
+
+## Problemset: Pick problems, Sharingan and Friends online
+
+These live in the problemset sidebar, in the same style as Codeforces' own boxes. Each one folds up with its − button.
+
+- **Pick problems:** choose a division (Div 1 to Div 4, Div 1 + 2, Educational, Other), then problem letters (A to H, I or later), and a sort order. The table changes only when you press **Apply**; the matching problems replace its rows, drawn like Codeforces' own, and Codeforces' tag and rating filters still apply. **Clear** puts the normal table back.
+- **Sharingan** *(off by default)*: type a handle and press **Show**, and the table lists only the problems that user solved. **Only problems I haven't solved** shows what they solved that you haven't. Everything else on the page keeps working on top of their list: the difficulty and tag filters, Pick problems, *Hide solved problems*, *Show tags for unsolved problems*, and the ⚡ and ✓ column buttons, which sort the list in place (press again to flip). The red switch turns Sharingan off and on without forgetting the handle, and it stays on across page loads. It reads the user's public submissions, so hidden ones can't be seen.
+- **Friends online:** a box in the right column listing the friends you track who are on Codeforces now, with a green dot, most recent first. *Show all* lists everyone. The API's last-online time only records activity, so the box also reads each friend's profile page for its *Last visit* line (up to 40 friends every two minutes, shared between tabs). It stays out of the way on other people's profile pages.
+- **Friends on the problemset** *(off by default)*: small round badges at the end of a problem's row for the friends who solved it, with a hover list.
+
+## Friends tracker and friends' submissions
+
+<p align="center"><img src="docs/tracker.png" alt="The friends tracker page with sample handles" width="760"></p>
+
+Click the CF Infinity icon and **Open friends tracker**. You choose who to track: add handles one by one, or press **Import Codeforces friends** (CF Infinity warns you first, since a long list gets messy). It never reads your friends list on its own. For each handle it shows the rating in its rank colour, the last rated contest and its change, problems solved in the last 7 days, and when they were last seen online. The table appears at once and the activity columns fill in one handle at a time. **Reset list** deletes every handle, after asking.
+
+On every problem page, the **Friends' submissions** box lists the tracked handles that solved it (earliest first, each with a link to the accepted solution), and shows the latest attempt of someone who tried but didn't solve it. A **+** adds a handle from the box.
 
 ## Live rating graph
 
-On a contest's main page, CF Infinity adds a live rating graph in the style of CodeChef's live ratings. Every minute it reads the standings, predicts your new rating with Carrot's exact method, and plots it over the Codeforces rank colour bands, with your rivals on the same graph.
+<p align="center"><img src="docs/live-graph.png" alt="The live rating graph in light and dark mode, with two rivals" width="620"></p>
 
-- **Your handle on top**, in its rank colour, with your predicted rating, change, rank and performance under it.
+On a contest's main page, CF Infinity adds a live rating graph in the style of CodeChef's live ratings. Every minute it reads the standings, predicts your new rating with Carrot's exact method, and plots it over the Codeforces rank colour bands.
+
 - **Rivals:** press **+ Rival** to add up to five handles. Each gets its own line and a chip with its predicted rating; × removes it. Rivals are kept for every contest.
-- **Zoom:** works like the official Codeforces graph. Click the graph once to turn zoom on, then scroll to zoom both axes around the cursor. Zooming out stops at the whole graph, and dragging pans without going past its edges. + and − zoom around the middle; double-click or ⟲ shows the whole graph.
-- **Solid lines** for every series, including the past-contest start-to-finish line.
+- **Zoom:** works like the official Codeforces graph. Click the graph once to turn zoom on, then scroll to zoom around the cursor; dragging pans; double-click or ⟲ shows the whole graph.
 - **Hover** shows every line's rating, change and rank at that minute.
-- **Fast to open:** the line recorded earlier shows at once, and the big rating list is kept for 12 hours, so after the first visit only the standings are downloaded.
+- **Fast to open:** the line recorded earlier shows at once, and the big rating list is kept for 12 hours.
 
-## Standings: Carrot's columns
+## Standings
 
 On a contest's standings pages (including friends standings and rooms), CF Infinity adds Carrot's three columns at the end of the table:
 
 | Column | While the contest is running | Once Codeforces publishes ratings |
 | --- | --- | --- |
 | **Π** | Performance: the rating at which this result gives no change, in its rank colour | Same, from the official pre-contest ratings |
-| **Δ** | Predicted rating change; the header shows how fresh it is (*Just now*, *3m old*) | Official change; the header says *Final* |
-| **⮭** | Rating needed for the next rank, e.g. `+35 ⭜ E`; the cell turns green when Δ already reaches it | Rank change, e.g. `S ⭜ E`, or `N/C` for no change |
+| **Δ** | Predicted rating change; the header shows how fresh it is | Official change; the header says *Final* |
+| **⮭** | Rating needed for the next rank, e.g. `+35 ⭜ E` | Rank change, e.g. `S ⭜ E`, or `N/C` for no change |
 
-Rows that aren't rated (virtual, out of competition, unrated accounts in a finished contest) show N/A. During the contest the columns refresh every two minutes. The numbers match Carrot's own calculator exactly, including how it treats new accounts that Codeforces reports with an old rating of 0.
+Rows that aren't rated show N/A. During the contest the columns refresh every two minutes, and the numbers match Carrot's own calculator exactly.
 
-## College and country standings
+The contest menu also gets tabs, **only while you are on a standings page**:
 
-Next to *Friends standings* in the contest menu, CF Infinity adds **College standings** and **Country standings** tabs, using your organization and country from your Codeforces profile. **College standings** uses Codeforces' own user lists: the first time, CF Infinity makes a private list called *CF Infinity college* in your Codeforces account (see your Lists page), fills it with your college's members from its ratings page (up to 1000, plus you) and refreshes it once a week. The tab then opens Codeforces' own standings filtered by that list, so Codeforces draws it, with its own *show unofficial* box, as fast as normal standings. **Country standings** filters the full standings by your country's rated users, a list downloaded once a week, so after the first time it opens at once. It's drawn in Codeforces' own standings box with the Π, Δ and ⮭ columns and an Accepted / Tried row, and if you took part virtually your own row is added where your result would place you.
+- **College standings** use Codeforces' own user lists: the first time, CF Infinity makes a private list called *CF Infinity college* in your Codeforces account (see your Lists page), fills it with your college's members (up to 1000, plus you) and refreshes it once a week. The tab opens Codeforces' own standings filtered by that list. The small "CF Infinity college" tag Codeforces pins at the bottom right is hidden by default (a setting).
+- **Country standings** filter the full standings by your country's rated users, a list downloaded once a week. If you took part virtually, your own row is added where your result would place you.
+- **Hack standings** *(off by default)* rank the contest's hackers: +100 for a successful hack and −50 for an unsuccessful one, as on Codeforces, with successful hacks per problem (so weak tests stand out) and the most hacked contestants. It reads one Codeforces call, kept for a minute, with a Refresh button.
 
 ## Dark mode
 
-A ☾ button next to the language flags switches the whole site to dark, and ☀ switches it back. It works the way Dark Reader's dynamic mode does. Every stylesheet on the page is read rule by rule, and each colour is remapped by its role: backgrounds go dark, text goes light and borders go to a middle grey, each keeping its hue. The remapped rules sit right after the originals with the same selectors, so the page lays out exactly as in light mode. Inline colours and chart colours are remapped the same way, pictures are left alone, and the Codeforces logo, formulas and the empty heatmap cells are inverted as in Dark Reader's own Codeforces fixes. The choice is remembered and is also on the settings page. To read Codeforces' stylesheets, which come from codeforces.org, CF Infinity asks for access to that address too.
+A ☾ button next to the language flags switches the whole site to dark, and ☀ switches it back. It works the way Dark Reader's dynamic mode does: every stylesheet on the page is read rule by rule, and each colour is remapped by its role (backgrounds dark, text light, borders mid-grey), keeping its hue, so the page lays out exactly as in light mode. Inline and chart colours are remapped the same way, pictures are left alone, and the logo, formulas and empty heatmap cells are handled like Dark Reader's own Codeforces fixes. The choice is remembered. To read Codeforces' stylesheets, which come from codeforces.org, CF Infinity asks for access to that address too.
 
-## Problemset filters
+## Profiles
 
-On the problemset page, a **Pick problems** box in the sidebar, styled like Codeforces' own boxes and right under its *Filter Problems* box, lets you choose a division from a dropdown (Div 1, Div 2, Div 3, Div 4, Div 1 + 2, Educational, Other), then problem letters (A to H, and I or later), so you can get only Div 2 B, or Div 3 C and D. **Sort** orders them newest or oldest first, by rating either way, or by how many people solved them. Like Codeforces' own filter box, your choices take effect when you press **Apply**. The matching problems replace the rows of Codeforces' own table, drawn exactly like its own rows (submit icon, rating, solved count, and tags shown or hidden by Codeforces' *Show tags for unsolved problems* setting), with your solved problems in green and tried ones in red, and Codeforces' own tag and rating filters still apply. **Clear** puts the normal table back. Your choice is remembered.
-
-## Friends tracker
-
-Click the CF Infinity icon and **Open friends tracker**. You choose who to track: add handles one by one, or press **Import Codeforces friends** to add your whole friends list (CF Infinity warns you first, since a long list gets messy and makes problem pages slower to check). CF Infinity never reads your friends list on its own. For each handle you track it shows:
-
-- rating, in its rank colour
-- last rated contest and the change it gave
-- problems solved in the last 7 days, with links
-- when they were last online
-- a feed of everyone's recent solves
-
-## Profile analytics
-
-Under the official activity heatmap on any profile, CF Infinity adds four boxes:
-
-- **Rating-Based Heatmap:** one square per day, coloured by the hardest problem solved that day. Pick *Last 365 days* or any year. Under it: problems solved all time, in the last year and in the last month, and the longest run of solving days for each.
-- **Problem Ratings:** problems solved at each rating, as bars in rank colours.
-- **Tags Solved:** a donut of solved problems by tag, with a `tag : count` legend.
-- **Unsolved Problems:** how many you tried but haven't solved, with a link to each.
-
-## Compare users on the official rating graph
-
-On any profile, a **Compare** row sits above Codeforces' own rating graph. Type one or more handles (separated by commas or spaces) and press Add: each user's rating history is drawn on the same graph in its own colour, and the axes widen to fit. The official graph keeps its look, zoom and tooltips; hovering a compared user's point shows their rating, change, rank, contest and date. Remove a user with × on their chip. The list is remembered, up to 8 users, and comes back when you switch between "Only rated" and "All". Compared lines are drawn thin with small dots, underneath the profile owner's own line, and **⤢ Expand** opens the graph large in the middle of the screen (Esc closes it).
-
-## Solve streak
-
-Your profile shows a 🔥 **Solve streak** line right under the contest rating: the number of days in a row with at least one accepted solution, and your best streak. The fire is lit once you've solved something today, and greyed out while today's solve is still to do. Days follow your own computer's calendar.
+- **Solve streak** 🔥: under the contest rating, the days in a row with an accepted solution and your best streak. Days follow your own computer's calendar. With the analytics charts off it only downloads the latest 3,000 submissions.
+- **Analytics charts** *(off by default, they need the whole submission history)*: a rating-based heatmap (one square per day, coloured by the hardest problem solved), problem ratings as rank-coloured bars, a donut of solved problems by tag, and the unsolved problems you tried.
+- **Compare users:** type handles above the official rating graph and each user's history is drawn on it in its own colour. The official graph keeps its look, zoom and tooltips. The list is remembered (up to 8), and **⤢** opens the graph large.
 
 ## Problem helper
 
 On problem pages (contest, problemset and gym):
 
-- **Rating and tags stay hidden**, each behind its own *Click to reveal* in the Problem tags box, so revealing the rating doesn't give away the tags. *Hide* covers them again.
-- **Solved status:** the *Your progress* box says whether you've solved it, tried it, or not submitted yet.
-- **Timer:** hidden by default. Press **⏱ Show timer** in *Your progress* to show it (CF Infinity remembers). It starts when you open a problem you haven't solved, pauses when you leave the page and carries on when you come back. The ⚡ button beside Pause and Reset means it starts by itself; click for ✋, where you press Start yourself.
+- **Rating and tags stay hidden**, each behind its own *Click to reveal*, so revealing the rating doesn't give away the tags.
+- **Problem ratings:** like CF GetRating, the difficulty is one click away, and shown beside each problem in problem lists. Ratings come from the Codeforces API and are kept for a day.
+- **Your progress:** whether you've solved it, tried it, or not submitted yet. An optional timer (hidden by default) starts when you open a problem you haven't solved and pauses when you leave. ⚡ means it starts by itself; click for ✋ to press Start yourself.
+- **Send to editor:** like Competitive Companion, it sends the problem's name, limits and samples to an editor on your computer (CP Editor, cph for VS Code and other receivers, on their standard ports), or every problem of a contest from its *Complete problemset* page. Marked Beta: you need one of those receivers running.
 
-## Friends' submissions
+## Settings
 
-On every problem page, a **Friends' submissions** box in the sidebar lists the handles you track who solved the problem (not you: your own status is in Your progress, just below), earliest first, each with a link to the accepted solution and when it was sent. Add a handle straight from the box, or press **Manage** to open the friends tracker. Each handle's solved problems are read once and kept for 10 minutes, so moving between problems is quick; the first check takes about 2 seconds per handle.
+<p align="center"><img src="docs/settings.png" alt="The settings page with a switch for every feature" width="640"></p>
 
-## Code editor
+Every feature has a switch, grouped by where it appears, with a search box and an **All on / All off** button per group. Changes save right away; the live graph and the profile charts need a page reload. Features that load a lot of data (analytics charts, the problemset friends badges) and the newest ones (Hack standings, Sharingan) start off. **💡 Request a feature** opens a new issue on GitHub.
 
-A code editor on every problem page runs your code with Codeforces' own **Custom Invocation** (the Custom test tab), so nothing runs on CF Infinity's side. Like HackerRank, use the layout icons to choose **Below** to have it under the problem, or **Side by side** to keep the problem on the left and the editor on the right (drag its left edge to resize). The − button minimises it in place, like the live rating graph, and + opens it again; CF Infinity remembers your choice. Turn the editor off altogether on the settings page. Pick a language, write or paste your code, pick a sample or type your own input and press **Run** (or Ctrl+Enter). **Stop** cancels a run that's taking too long. **Submit** sends your code to Codeforces for the problem, after you confirm, and takes you to your submissions. The output and the time and memory used show under it, with a mark when it matches the sample. **Run all samples** runs each sample in turn and marks it passed or wrong, with your output next to the expected one. Your code is kept per problem, and your language is remembered. You need to be signed in to Codeforces. If Codeforces refuses a run, the editor shows Codeforces' own reply. Run and Submit both use Codeforces' own servers, so they can be slow or fail when Codeforces is busy, such as during big contests; the editor says so too. In side-by-side mode the editor takes the page's own colours, so it matches dark themes.
+## Install
 
-## Problem ratings
+Download `cf-infinity-v0.zip` from the [release page](https://github.com/Sukumarsawant/CF-Infinity/releases/tag/v0) and unzip it. Then:
 
-Like CF GetRating: each problem's difficulty rating is one click away on problem pages (in the Problem tags box, even when Codeforces hides tags), and shows beside each problem in the problemset and contest problem lists. Ratings come from the Codeforces API and are kept for a day. Turn it off on the settings page if you'd rather not see them.
+1. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
+2. Choose **Load unpacked** and select the unzipped folder (the one with `manifest.json`).
+3. Open a contest page, such as `https://codeforces.com/contest/<id>`, or the problemset.
 
-## Send to editor
-
-Like Competitive Companion: on a problem page, **Send to editor** sends the problem's name, time and memory limits and sample tests to the editor on your computer. On a contest's *Complete problemset* page, **Send all to editor** sends every problem as one batch. It uses Competitive Companion's format and ports (1327, 4244, 6174, 10042, 10043, 10045, 27121), so CP Editor, cph for VS Code and other receivers work as they are. It is marked Beta: you need one of those receivers running (cph is a VS Code extension), and CF Infinity only sends to their standard ports.
-
-## Switching features on and off
-
-Click the CF Infinity icon in the toolbar to open the settings page and turn any feature on or off. Changes apply right away; the live graph and profile charts need a page reload.
-
-## Install locally
-
-1. Open `chrome://extensions` (or `edge://extensions`).
-2. Turn on **Developer mode**.
-3. Choose **Load unpacked** and select this folder (the one with `manifest.json`).
-4. Open a contest's main page, such as `https://codeforces.com/contest/<id>`.
+CF Infinity hasn't launched yet, so it's numbered 0.x; 1.0.0 will be the launch.
 
 ### Firefox
 
-CF Infinity also runs on Firefox 128 or newer, from the same folder and the same zip. For a quick try, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `manifest.json` (it lasts until Firefox closes).
+CF Infinity runs on Firefox 128 or newer, from the same folder and the same zip. For a quick try, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `manifest.json` (it lasts until Firefox closes). To keep it, upload the zip to the Mozilla Add-on Developer Hub as an unlisted add-on: Mozilla's automatic check signs it, and the signed `.xpi` installs in normal Firefox.
 
-> **Chrome shows a warning on its extensions page:** *'background.scripts' requires manifest version of 2 or lower* (and one about `browser_specific_settings`). Those two lines are there for Firefox, which needs them. Chrome ignores them, and the extension works normally, so you can ignore the warning.
+> **Chrome shows a warning on its extensions page:** *'background.scripts' requires manifest version of 2 or lower* (and one about `browser_specific_settings`). Those two lines are there for Firefox. Chrome ignores them and the extension works normally.
 
-To keep it in Firefox, upload the zip to the Mozilla Add-on Developer Hub as an unlisted add-on: Mozilla's automatic check signs it, and the signed `.xpi` installs in normal Firefox.
+## Privacy and limits
 
-The box appears in the right sidebar, under the contest box. It only runs on the contest's main page, not on problem, standings or submit pages, so it doesn't repeat the work on every tab. CF Infinity uses the handle you're signed in with; ✎ next to it tracks any other handle.
+- Everything is stored on your device (`chrome.storage.local`). CF Infinity never asks for or stores a password or API key, and it has no server.
+- It uses the public Codeforces API (`contest.standings`, `contest.hacks`, `user.ratedList`, `user.info`, `user.status`, `problemset.problems`, `contest.ratingChanges` and a few more), with at most one call every two seconds per page, and reads a few Codeforces pages you could open yourself (profile pages for *Last visit*, your friends page when you press Import, your lists for college standings).
+- Run and Submit go through your own signed-in Codeforces session, as if you used the page yourself.
 
 ## How the prediction works
 
 - It's a port of [Carrot](https://github.com/meooow25/carrot)'s calculator (MIT), which follows Codeforces' own rating code: seeds, the geometric mean of rank and seed, and both zero-sum corrections. On 6,855 test contestants it gives exactly the same deltas and performance as Carrot.
 - Unrated accounts count as 1400, as on Codeforces. Educational rounds only count contestants rated below 2100. Team and "unrated" contests are skipped.
 - Codeforces only lists you in the standings after your first submission, so the graph starts then.
-- Data comes from the public Codeforces API (`contest.standings`, `user.ratedList`, `contest.ratingChanges`), at most one call every two seconds.
 - After the contest, CF Infinity shows the official rating change. For a past contest it didn't record live, it draws a start-to-finish line for you and your rivals.
 
 ## Files
 
-- `manifest.json`: the extension and which pages it runs on (Chrome)
-- `src/panel.js`: the sidebar box and the chart with rank bands
+- `manifest.json`: the extension and which pages it runs on
+- `src/panel.js`: the sidebar box, shared settings and the chart with rank bands
+- `src/cf-api.js`: shared Codeforces API access (one call every two seconds) and small shared helpers
 - `src/predict-cf.js`: the prediction (Carrot port)
-- `src/cf-api.js`: shared Codeforces API access (one call every two seconds)
 - `src/codeforces.js`: the live graph on the contest page
-- `src/standings.js`: the Π, Δ and ⮭ columns on standings pages
-- `src/college-standings.js`: the College standings tab and view
-- `src/profile.js`: profile analytics and solve streak
-- `src/rating-compare.js`: compare users on the official rating graph (runs in the page's own world, since the graph is a page script)
-- `src/custom-run.js`: the Run on Codeforces box under problem statements
-- `src/friends-submissions.js`: friends who solved the problem, on problem pages
-- `src/problem.js`: the problem helper
-- `src/editor.js` and `background.js`: send to editor
-- `src/problem-rating.js`: problem ratings on problem pages and lists
+- `src/standings.js`: the Π, Δ and ⮭ columns
+- `src/college-standings.js`, `src/hack-standings.js`: the College, Country and Hack standings tabs
+- `src/theme.js`: dark mode
+- `src/custom-run.js`: the code editor
+- `src/problem-filter.js`: Pick problems and Sharingan
+- `src/friends-data.js`, `src/friends-submissions.js`, `src/friends-column.js`, `src/friends-online.js`: friends on problem pages, the problemset and the right column
+- `src/profile.js`, `src/rating-compare.js`: profile analytics, solve streak and compare users
+- `src/problem.js`, `src/problem-rating.js`, `src/editor.js` and `background.js`: the problem helper, problem ratings and send to editor
 - `tracker/`: the friends tracker page
-- `settings/`: the settings page that opens when you click the CF Infinity icon
-- `styles.css`: layout of the box (colours come from the Codeforces page)
-- `icons/`: the logo (`logo.png`) and its smaller sizes
+- `settings/`: the settings page
+- `styles.css`: layout of everything above (colours come from the Codeforces page)
+- `icons/`: the logo and its smaller sizes, and the Sharingan eye
+- `docs/`: the screenshots on this page
 
-Graph history is stored on your device, per contest and handle. CF Infinity never asks for or stores a password or API key.
+## Credits
+
+[Carrot](https://github.com/meooow25/carrot) for the rating prediction (see `THIRD_PARTY_NOTICES.md`), Dark Reader for the idea behind dark mode, and the Codeforces community extensions that inspired the rest: CF GetRating, Competitive Companion and others.

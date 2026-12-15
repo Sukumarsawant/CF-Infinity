@@ -18,6 +18,7 @@
     <div class="bar">
       <input id="search" type="search" placeholder="Search features, e.g. timer or dark" autocomplete="off">
       <span id="count" class="muted"></span>
+      <a class="req" href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?labels=enhancement&title=Feature+request%3A+" target="_blank" rel="noopener" title="Opens a new issue on GitHub">💡 Request a feature</a>
     </div>
   </header>
   <main>
@@ -34,7 +35,9 @@
       <label><input type="checkbox" data-key="standingsPerf"><span><b>Π performance</b><small>Each contestant's performance rating, like Carrot.</small></span></label>
       <label><input type="checkbox" data-key="standingsDelta"><span><b>Δ rating change</b><small>Predicted rating change for every row.</small></span></label>
       <label><input type="checkbox" data-key="standingsRank"><span><b>⮭ Rank up</b><small>Points needed for the next rank, or the rank change.</small></span></label>
+      <label><input type="checkbox" data-key="hackStandings"><span><b>Hack standings <em class="beta">New</em></b><small>Off by default. A tab in the contest menu ranking hackers by points (+100 and −50), with successful hacks per problem and the most hacked contestants.</small></span></label>
       <label><input type="checkbox" data-key="collegeStandings"><span><b>College and country standings</b><small>You and everyone from your organization, or your country.</small></span></label>
+      <label><input type="checkbox" data-key="hideListTag"><span><b>Hide the list tag</b><small>College standings use a private Codeforces list; this hides the small "CF Infinity college" tag Codeforces pins at the bottom right.</small></span></label>
     </section>
     <section>
       <h2><span class="ic">👤</span>Profiles<button type="button" class="all">All on</button></h2>
@@ -51,7 +54,11 @@
       <label><input type="checkbox" data-key="problemRating"><span><b>Problem ratings</b><small>One click to reveal on the problem, and shown in problem lists.</small></span></label>
       <label><input type="checkbox" data-key="friendsSubmissions"><span><b>Friends' submissions</b><small>Which handles you track solved the problem. <a id="manage" href="#">Manage handles</a></small></span></label>
       <label><input type="checkbox" data-key="problemFilter"><span><b>Problemset filters</b><small>Show only Div 2 B, only Div 3, or any mix, on the problemset page.</small></span></label>
+      <label><input type="checkbox" data-key="sharingan"><span><b><img class="eye" src="../icons/sharingan.svg" alt="" width="18" height="18"> Sharingan <em class="beta">New</em></b><small>Off by default. A problemset box where you pick any user; the table then lists only the problems they solved, with every Codeforces filter still working.</small></span></label>
+      <label><input type="checkbox" data-key="friendsOnline"><span><b>Friends online <em class="beta">New</em></b><small>A box in the right column showing which of your tracked friends are on Codeforces right now. One request a minute.</small></span></label>
+      <label><input type="checkbox" data-key="friendsColumn"><span><b>Friends on the problemset</b><small>Small badges next to each problem for the friends you track who solved it. Uses the handles from Friends' submissions.</small></span></label>
       <label><input type="checkbox" data-key="customRun"><span><b>Code editor</b><small>Write and run code on Codeforces' Custom test, below the problem or side by side.</small></span></label>
+      <label><input type="checkbox" data-key="editorFocus"><span><b>Focus mode for the side editor</b><small>Hides Codeforces' right-hand column while the code editor is docked at the side, so the problem gets the room.</small></span></label>
       <label><input type="checkbox" data-key="sendToEditor"><span><b>Send to editor <em class="beta">Beta</em></b><small>Sends samples to cph (VS Code) or CP Editor, like Competitive Companion. Needs one of those running.</small></span></label>
     </section>
   </main>
@@ -60,6 +67,7 @@
     <span>The live graph and profile charts need a page reload; everything else changes right away.</span>
     <a href="https://github.com/Sukumarsawant/CF-Infinity" target="_blank" rel="noopener">GitHub</a>
     <a href="https://github.com/Sukumarsawant/CF-Infinity/issues" target="_blank" rel="noopener">Report a problem</a>
+    <a href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?labels=enhancement&title=Feature+request%3A+" target="_blank" rel="noopener">Request a feature</a>
   </footer>
   <div id="toast" role="status" aria-live="polite">Saved</div>
   <script src="settings.js"></script>
