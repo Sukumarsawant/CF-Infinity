@@ -106,38 +106,43 @@
     else table()?.closest(".datatable")?.before(box);
   }
 
+  // Like Codeforces' own Filter Problems box, choices take effect when you press Apply.
+  let draft = null;
   function drawBox() {
     if (!box) placeBox();
+    draft = { ...pick, letters: [...pick.letters] };
     const inner = box.querySelector(".zenith-pbody");
     const row = (label, ...content) => {
       const r = el("div", "zenith-prow");
       r.append(el("span", "zenith-plabel", label), ...content);
       return r;
     };
-    const divSelect = select([["", "Any"], ...DIVS], pick.div, (v) => change({ ...pick, div: v }), "Division");
+    const divSelect = select([["", "Any"], ...DIVS], draft.div, (v) => { draft.div = v; }, "Division");
     const letters = el("div", "zenith-pletters");
     for (const v of LETTERS) {
-      const on = pick.letters.includes(v);
-      const b = el("button", `zenith-pchip${on ? " zenith-pchip-on" : ""}`, v);
+      const b = el("button", "zenith-pchip", v);
       b.type = "button";
-      b.setAttribute("aria-pressed", on ? "true" : "false");
       b.title = `Problem ${v}`;
-      b.addEventListener("click", () => change({ ...pick, letters: toggle(pick.letters, v) }));
+      const paint = () => {
+        const on = draft.letters.includes(v);
+        b.classList.toggle("zenith-pchip-on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      };
+      paint();
+      b.addEventListener("click", () => { draft.letters = toggle(draft.letters, v); paint(); });
       letters.append(b);
     }
-    const sortSelect = select(SORTS, pick.sort, (v) => change({ ...pick, sort: v }), "Sort by");
-    const hide = el("label", "zenith-pcheck");
-    const box2 = el("input");
-    box2.type = "checkbox";
-    box2.checked = pick.hideSolved;
-    box2.addEventListener("change", () => change({ ...pick, hideSolved: box2.checked }));
-    hide.append(box2, " Hide solved");
+    const sortSelect = select(SORTS, draft.sort, (v) => { draft.sort = v; }, "Sort by");
     const foot = el("div", "zenith-pfoot");
-    foot.append(hide);
+    const apply = el("input", "zenith-papply");
+    apply.type = "submit";
+    apply.value = "Apply";
+    apply.addEventListener("click", (e) => { e.preventDefault(); change({ ...draft, letters: [...draft.letters] }); });
+    foot.append(apply);
     if (active()) {
       const clear = el("a", "zenith-pclear", "Clear");
       clear.href = "#";
-      clear.addEventListener("click", (e) => { e.preventDefault(); change({ div: "", letters: [], sort: "new", hideSolved: pick.hideSolved }); });
+      clear.addEventListener("click", (e) => { e.preventDefault(); change({ div: "", letters: [], sort: "new", hideSolved: false }); });
       foot.append(clear);
     }
     note = el("div", "zenith-pnote");
@@ -190,6 +195,91 @@
     draw(list, solvedBy, me);
   }
 
+  // Codeforces' own "Show tags for unsolved problems" setting, from its sidebar box.
+  function cfShowsTags() {
+    const label = [...document.querySelectorAll("#sidebar label, #sidebar div")].find((x) => /show tags for unsolved/i.test(x.textContent) && x.querySelector?.("input[type=checkbox]"));
+    const box = label?.querySelector("input[type=checkbox]");
+    return box ? box.checked : true;
+  }
+
+  function fromTemplate(template, p, key, n, i, me) {
+    const tr = template.cloneNode(true);
+    tr.removeAttribute("id");
+    const [tc, ti] = (() => {
+      const href = tr.querySelector('a[href*="/problemset/problem/"]').getAttribute("href");
+      const m = href.match(/\/problemset\/problem\/(\d+)\/([^/?#]+)/);
+      return [m[1], m[2]];
+    })();
+    for (const a of tr.querySelectorAll("a[href]")) {
+      const h = a.getAttribute("href");
+      if (h.includes(`/${tc}/`)) a.setAttribute("href", h.replace(`/${tc}/problem/${ti}`, `/${p.contestId}/problem/${p.index}`).replace(`/${tc}/${ti}`, `/${p.contestId}/${p.index}`));
+    }
+    for (const x of tr.querySelectorAll("[data-problemid], [data-contestid], [data-problemindex]")) {
+      if (x.dataset.contestid) x.dataset.contestid = p.contestId;
+      if (x.dataset.problemindex) x.dataset.problemindex = p.index;
+    }
+    const cells = tr.cells;
+    const idLink = cells[0].querySelector("a");
+    if (idLink) idLink.textContent = key;
+    const nameCell = cells[1];
+    const divs = nameCell.querySelectorAll(":scope > div");
+    const nameLink = (divs[0] || nameCell).querySelector("a");
+    if (nameLink) nameLink.textContent = p.name;
+    const tagDiv = divs[1];
+    if (tagDiv) {
+      tagDiv.classList.add("zenith-ptags");
+      tagDiv.replaceChildren();
+      p.tags.forEach((tag, k) => {
+        if (k) tagDiv.append(", ");
+        const ta = el("a", "notice", tag);
+        ta.href = `/problemset?tags=${encodeURIComponent(tag)}`;
+        ta.title = tag;
+        tagDiv.append(ta);
+      });
+    }
+    const ratingSpan = tr.querySelector(".ProblemRating");
+    if (ratingSpan) {
+      if (p.rating) ratingSpan.textContent = String(p.rating);
+      else ratingSpan.remove();
+    } else if (p.rating) {
+      cells[cells.length - 2].append(el("span", "ProblemRating", String(p.rating)));
+    }
+    const solvedCell = cells[cells.length - 1];
+    const solvedLink = solvedCell.querySelector("a");
+    if (solvedLink) {
+      const textNode = [...solvedLink.childNodes].reverse().find((x) => x.nodeType === 3 && /x\d+/.test(x.textContent));
+      if (n) { if (textNode) textNode.textContent = textNode.textContent.replace(/x\d+/, `x${n}`); else solvedLink.append(`x${n}`); }
+      else solvedLink.remove();
+    }
+    [...cells].forEach((c) => c.classList.toggle("dark", i % 2 === 1));
+    return tr;
+  }
+
+  function plainRow(p, key, n, i, width) {
+    const tr = el("tr");
+    const href = `/problemset/problem/${p.contestId}/${p.index}`;
+    const id = el("td", "id");
+    const a1 = el("a", null, key); a1.href = href; id.append(a1);
+    const name = el("td");
+    const nameDiv = el("div", null);
+    nameDiv.style.float = "left";
+    const a2 = el("a", null, p.name); a2.href = href; nameDiv.append(a2);
+    const tags = el("div", "zenith-ptags");
+    tags.style.cssText = "float:right;font-size:1.1rem;padding-top:1px;text-align:right;";
+    p.tags.forEach((tag, k) => { if (k) tags.append(", "); const ta = el("a", "notice", tag); ta.href = `/problemset?tags=${encodeURIComponent(tag)}`; tags.append(ta); });
+    name.append(nameDiv, tags);
+    const cells = [id, name];
+    while (cells.length < width - 2) cells.push(el("td", "act"));
+    const rating = el("td");
+    if (p.rating) rating.append(el("span", "ProblemRating", String(p.rating)));
+    const solved = el("td", null);
+    if (n) { const s = el("a", null, `x${n}`); s.href = `/problemset/status/${p.contestId}/problem/${p.index}`; s.title = "Participants solved the problem"; solved.append(s); }
+    cells.push(rating, solved);
+    cells.slice(0, width).forEach((c, k) => { if (i % 2) c.classList.add("dark"); if (k === 0) c.classList.add("left"); tr.append(c); });
+    tr.lastChild.classList.add("right");
+    return tr;
+  }
+
   function draw(list, solvedBy, me) {
     const t = table();
     const b = body();
@@ -197,32 +287,18 @@
     const header = t.rows[0];
     const width = header?.cells.length || 5;
     if (!saved) saved = [...b.children];
+    // Each row is a copy of one of Codeforces' own rows with this problem's details put in, so it looks
+    // and works the same (submit icon, star, rating, solved count, tags shown or hidden as you set).
+    const template = saved.find((r) => r.cells?.length === width && r.querySelector('a[href*="/problemset/problem/"]'));
+    const showTags = cfShowsTags();
     const rows = list.slice(0, shown).map((p, i) => {
       const key = `${p.contestId}${p.index}`;
-      const tr = el("tr");
-      if (me.solved.has(key)) tr.className = "accepted-problem";
-      else if (me.tried.has(key)) tr.className = "rejected-problem";
-      const href = `/problemset/problem/${p.contestId}/${p.index}`;
-      const id = el("td", "id");
-      const a1 = el("a", null, key); a1.href = href; id.append(a1);
-      const name = el("td");
-      const nameDiv = el("div", null);
-      nameDiv.style.float = "left";
-      const a2 = el("a", null, p.name); a2.href = href; nameDiv.append(a2);
-      const tags = el("div", null);
-      tags.style.cssText = "float:right;font-size:1.1rem;padding-top:1px;text-align:right;";
-      p.tags.forEach((tag, k) => { if (k) tags.append(", "); const ta = el("a", "notice", tag); ta.href = `/problemset?tags=${encodeURIComponent(tag)}`; tags.append(ta); });
-      name.append(nameDiv, tags);
-      const cells = [id, name];
-      while (cells.length < width - 2) cells.push(el("td", "act"));
-      const rating = el("td");
-      if (p.rating) { const r = el("span", "ProblemRating", String(p.rating)); rating.append(r); }
-      const solved = el("td", null);
-      const n = solvedBy.get(key);
-      if (n) { const s = el("a", null, `x${n}`); s.href = `/problemset/status/${p.contestId}/problem/${p.index}`; s.title = "Participants solved the problem"; solved.append(s); }
-      cells.push(rating, solved);
-      cells.slice(0, width).forEach((c, k) => { if (i % 2) c.classList.add("dark"); if (k === 0) c.classList.add("left"); tr.append(c); });
-      tr.lastChild.classList.add("right");
+      const tr = template ? fromTemplate(template, p, key, solvedBy.get(key), i, me) : plainRow(p, key, solvedBy.get(key), i, width);
+      tr.classList.remove("accepted-problem", "rejected-problem");
+      if (me.solved.has(key)) tr.classList.add("accepted-problem");
+      else if (me.tried.has(key)) tr.classList.add("rejected-problem");
+      const tagBox = tr.querySelector(".zenith-ptags");
+      if (tagBox) tagBox.style.display = showTags || me.solved.has(key) ? "" : "none";
       return tr;
     });
     b.replaceChildren(...(header ? [header] : []), ...rows);
@@ -250,7 +326,7 @@
   async function start() {
     if (!table()) return;
     const old = (await Z.loadStore(STORE)) || {};
-    pick = { div: "", letters: [], sort: "new", hideSolved: false, ...old };
+    pick = { div: "", letters: [], sort: "new", ...old, hideSolved: false };
     if (Array.isArray(old.divs)) { pick.div = old.divs[0] || ""; delete pick.divs; } // earlier versions picked several
     drawBox();
     run();
