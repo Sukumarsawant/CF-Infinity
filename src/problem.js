@@ -1,0 +1,219 @@
+// Zenith problem helper, on problem pages:
+//   - keeps the problem's tags and difficulty hidden until you choose to see them
+//   - shows whether you've already solved or tried this problem
+//   - times how long you've spent on it, across visits, with pause and reset
+(() => {
+  const Z = globalThis.Zenith;
+  const m = location.pathname.match(/^\/(?:contest|gym)\/(\d+)\/problem\/(\w+)/) || location.pathname.match(/^\/problemset\/problem\/(\d+)\/(\w+)/);
+  if (!Z || !Z.cfApi || !m) return;
+  const problemKey = `${m[1]}-${m[2].toUpperCase()}`;
+  const el = Z.el;
+  const TIMERS_KEY = "zenith-timers";
+  const SOLVED_TTL = 10 * 60_000;
+
+  let settings = Z.SETTINGS_DEFAULTS;
+  let timer = { elapsed: 0, startedAt: null };
+  let showTimerPart = () => {};
+  let tick = null;
+  let box = null;
+  let tagsShown = false;
+
+  Z.loadSettings().then(async (s) => { settings = s; start(); await loadApiRating(); applyTags(); });
+  Z.onSettingsChange(async (s) => { settings = s; await loadApiRating(); applyTags(); if (box) { box.hidden = !s.problemHelper; const m = box.querySelector(".zenith-timer-mode"); if (m) m.textContent = s.timerAutoStart ? "⚡" : "✋"; showTimerPart(); } });
+
+  // ---- tags and difficulty ----
+  // Both stay hidden, each behind its own "click to reveal" row: Rating first, then Tags.
+  // The rating is Codeforces' own difficulty tag (*1500) or, when that's missing, the API's rating.
+  let ratingShown = false;
+  let apiRating = undefined; // undefined: not looked up yet; null: unrated
+  function tagBoxes() {
+    return [...document.querySelectorAll("#sidebar .roundbox")].filter((b) => /problem tags/i.test(b.querySelector(".caption")?.textContent || ""));
+  }
+  function ourBox() {
+    let box = document.querySelector(".zenith-tagsbox");
+    if (!box) {
+      box = el("div", "roundbox sidebox zenith-tagsbox");
+      box.append(el("div", "caption titled", "→ Problem tags"));
+      const first = document.querySelector("#sidebar .roundbox");
+      if (first) first.after(box); else document.querySelector("#sidebar")?.append(box);
+    }
+    return box;
+  }
+  function revealRow(label, shown, onClick) {
+    const row = el("div", "zenith-reveal");
+    row.append(el("span", "zenith-reveal-label", label));
+    const btn = el("button", "zenith-reveal-btn", shown ? "Hide" : "Click to reveal");
+    btn.type = "button";
+    btn.addEventListener("click", onClick);
+    row.append(btn);
+    return row;
+  }
+
+  function applyTags() {
+    document.querySelectorAll(".zenith-reveals").forEach((n) => n.remove());
+    const boxes = tagBoxes();
+    const cfDifficulty = [...document.querySelectorAll("#sidebar .tag-box")].find((t) => /^\*\d+$/.test(t.textContent.trim()));
+    const rating = cfDifficulty ? Number(cfDifficulty.textContent.trim().slice(1)) : apiRating;
+    const hide = settings.hideTags;
+    for (const roundbox of boxes) {
+      roundbox.querySelectorAll(".tag-box").forEach((t) => {
+        const isDifficulty = t === cfDifficulty;
+        t.closest("div")?.classList.toggle("zenith-hidden", hide && (isDifficulty || !tagsShown));
+      });
+    }
+    // Leave the box alone when nothing is hidden and Codeforces already shows the difficulty.
+    if (!hide && (cfDifficulty || !rating)) { document.querySelector(".zenith-tagsbox")?.remove(); return; }
+    const host = boxes[0] || (rating || hide ? ourBox() : null);
+    if (!host) return;
+    const wrap = el("div", "zenith-reveals");
+    if (rating !== undefined) {
+      const row = revealRow("Rating", !hide || ratingShown, () => { ratingShown = !ratingShown; applyTags(); });
+      if (!hide || ratingShown) {
+        const value = el("span", "zenith-problem-rating", rating ? String(rating) : "Not rated yet");
+        if (rating && Z.rankOf) value.classList.add(Z.rankOf(rating).cls);
+        row.querySelector(".zenith-reveal-btn").replaceWith(value);
+        if (hide) { const again = el("button", "zenith-reveal-btn", "Hide"); again.type = "button"; again.addEventListener("click", () => { ratingShown = false; applyTags(); }); row.append(again); }
+      }
+      wrap.append(row);
+    }
+    if (hide && boxes.length && boxes[0].querySelectorAll(".tag-box").length > (cfDifficulty ? 1 : 0)) {
+      wrap.append(revealRow("Tags", tagsShown, () => { tagsShown = !tagsShown; applyTags(); }));
+    }
+    if (!wrap.childElementCount) return;
+    const caption = host.querySelector(".caption");
+    if (caption) caption.after(wrap); else host.prepend(wrap);
+  }
+  async function loadApiRating() {
+    if (!settings.problemRating || !Z.problemRatings) { apiRating = undefined; return; }
+    try {
+      const map = await Z.problemRatings();
+      apiRating = map[problemKey] || null;
+    } catch { apiRating = undefined; }
+  }
+
+  // ---- solved status ----
+  async function solvedState(handle) {
+    const cacheKey = `zenith-solved-${handle.toLowerCase()}`;
+    let cache = await Z.loadStore(cacheKey);
+    if (!cache || Date.now() - cache.at > SOLVED_TTL) {
+      const subs = await Z.cfApi("user.status", { handle });
+      const solved = new Set(), tried = new Set();
+      for (const s of subs) {
+        const k = `${s.problem.contestId}-${s.problem.index}`.toUpperCase();
+        (s.verdict === "OK" ? solved : tried).add(k);
+      }
+      cache = { at: Date.now(), solved: [...solved], tried: [...tried].filter((k) => !solved.has(k)) };
+      Z.saveStore(cacheKey, cache);
+    }
+    if (cache.solved.includes(problemKey)) return "solved";
+    if (cache.tried.includes(problemKey)) return "tried";
+    return "new";
+  }
+
+  // ---- timer ----
+  const now = () => Date.now();
+  const elapsed = () => timer.elapsed + (timer.startedAt ? now() - timer.startedAt : 0);
+  const fmt = (ms) => {
+    const s = Math.floor(ms / 1000);
+    const h = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+    return `${h ? `${h}:` : ""}${String(mm).padStart(h ? 2 : 1, "0")}:${String(ss).padStart(2, "0")}`;
+  };
+  async function saveTimer() {
+    const all = (await Z.loadStore(TIMERS_KEY)) || {};
+    all[problemKey] = timer;
+    Z.saveStore(TIMERS_KEY, all);
+  }
+
+  async function start() {
+    applyTags();
+    const sidebar = document.querySelector("#sidebar");
+    if (!sidebar) return;
+    box = el("div", "roundbox sidebox zenith-problem-box");
+    box.hidden = !settings.problemHelper;
+    const caption = el("div", "caption titled", "→ Your progress");
+    // A small switch in the corner: does the timer start by itself, or only when you press Start?
+    const mode = el("button", "zenith-timer-mode");
+    mode.type = "button";
+    const showMode = () => {
+      mode.textContent = settings.timerAutoStart ? "⚡" : "✋";
+      mode.title = settings.timerAutoStart ? "Timer starts by itself. Click to start it yourself instead." : "You start the timer yourself. Click to have it start by itself.";
+      mode.setAttribute("aria-label", mode.title);
+    };
+    showMode();
+    mode.addEventListener("click", async () => {
+      settings = { ...settings, timerAutoStart: !settings.timerAutoStart };
+      const stored = (await Z.load(Z.SETTINGS_KEY)) || {};
+      Z.save(Z.SETTINGS_KEY, { ...stored, timerAutoStart: settings.timerAutoStart });
+      showMode();
+    });
+    // The timer is hidden unless you want it: ⏱ shows or hides it, and the choice is kept.
+    const eye = el("button", "zenith-timer-mode zenith-timer-toggle", "⏱");
+    eye.type = "button";
+    eye.addEventListener("click", async () => {
+      settings = { ...settings, showTimer: !settings.showTimer };
+      const stored = (await Z.load(Z.SETTINGS_KEY)) || {};
+      Z.save(Z.SETTINGS_KEY, { ...stored, showTimer: settings.showTimer });
+      showTimerPart();
+    });
+    caption.append(mode, eye);
+    const statusLine = el("div", "zenith-problem-status", "Checking your submissions…");
+    const clock = el("div", "zenith-clock", "0:00");
+    const pause = el("button", "zenith-pill", "Pause");
+    const reset = el("button", "zenith-pill", "Reset");
+    pause.type = reset.type = "button";
+    const controls = el("div", "zenith-clock-controls");
+    controls.append(pause, reset);
+    const inner = el("div", "zenith-problem-inner");
+    const timerPart = el("div", "zenith-timer-part");
+    timerPart.append(el("div", "zenith-grey small", "Time on this problem"), clock, controls);
+    inner.append(statusLine, timerPart);
+    box.append(caption, inner);
+    showTimerPart = () => {
+      timerPart.hidden = !settings.showTimer;
+      mode.hidden = !settings.showTimer;
+      eye.title = settings.showTimer ? "Hide the timer" : "Show a timer for this problem";
+      eye.setAttribute("aria-label", eye.title);
+      eye.classList.toggle("zenith-off", !settings.showTimer);
+    };
+    showTimerPart();
+    // Under Friends' submissions when that box is already there, else under the first sidebar box.
+    const first = sidebar.querySelector(".zenith-friends-box") || sidebar.querySelector(".roundbox");
+    if (first) first.after(box); else sidebar.prepend(box);
+
+    const saved = ((await Z.loadStore(TIMERS_KEY)) || {})[problemKey];
+    if (saved) timer = saved;
+    const render = () => {
+      clock.textContent = fmt(elapsed());
+      pause.textContent = timer.startedAt ? "Pause" : elapsed() ? "Resume" : "Start";
+    };
+    pause.addEventListener("click", () => {
+      if (timer.startedAt) { timer.elapsed = elapsed(); timer.startedAt = null; }
+      else timer.startedAt = now();
+      timer.autoPaused = false;
+      saveTimer();
+      render();
+    });
+    reset.addEventListener("click", () => { timer = { elapsed: 0, startedAt: null, autoPaused: false }; saveTimer(); render(); });
+    tick = setInterval(render, 1000);
+    // Pause when you leave the page, so the time is the time you actually had it open.
+    window.addEventListener("pagehide", () => { if (timer.startedAt) { timer.elapsed = elapsed(); timer.startedAt = null; timer.autoPaused = true; saveTimer(); } });
+
+    const handle = Z.signedInHandle();
+    let state = "new";
+    if (!handle) statusLine.textContent = "Sign in to see whether you've solved this.";
+    else {
+      try {
+        state = await solvedState(handle);
+        statusLine.textContent = state === "solved" ? "✓ You've solved this" : state === "tried" ? "You've tried this, not accepted yet" : "You haven't submitted this yet";
+        statusLine.className = `zenith-problem-status zenith-state-${state}`;
+      } catch (error) {
+        statusLine.textContent = `Couldn't check submissions: ${error.message}`;
+      }
+    }
+    // Start timing automatically on a problem you haven't solved, and carry on where you left off,
+    // unless you paused it yourself.
+    if (settings.showTimer && settings.timerAutoStart && state !== "solved" && !timer.startedAt && (!saved || saved.autoPaused)) { timer.startedAt = now(); timer.autoPaused = false; saveTimer(); }
+    if (timer.startedAt && state === "solved") { timer.elapsed = elapsed(); timer.startedAt = null; saveTimer(); }
+    render();
+  }
+})();
