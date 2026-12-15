@@ -15,14 +15,19 @@
   const FALLBACK_LANGS = [["89", "GNU G++20 13.2 (64 bit, winlibs)"], ["54", "GNU G++17 7.3.0"], ["91", "GNU G++23 14.2 (64 bit, msys2)"],
     ["43", "GNU GCC C11 5.1.0"], ["31", "Python 3.8.10"], ["70", "PyPy 3.10 (7.3.15, 64bit)"], ["87", "Java 21 64bit"], ["75", "Rust 1.75.0 (2021)"], ["32", "Go 1.22.2"]];
   let root = null;
+  let themeWatch = null;
 
-  Z.loadSettings().then((s) => { if (s.customRun) start(); });
-  Z.onSettingsChange((s) => { if (!s.customRun) { teardown(); } else if (!root) start(); });
+  let focusOn = true; // the "Focus mode for the side editor" setting
+  const syncFocus = () => document.documentElement.classList.toggle("zenith-side-focus", focusOn && document.documentElement.classList.contains("zenith-side"));
+  Z.loadSettings().then((s) => { focusOn = s.editorFocus; if (s.customRun) start(); });
+  Z.onSettingsChange((s) => { focusOn = s.editorFocus; syncFocus(); if (!s.customRun) { teardown(); } else if (!root) start(); });
   function teardown() {
     root?.remove(); root = null;
+    themeWatch?.disconnect();
 
-    document.documentElement.classList.remove("zenith-side");
+    document.documentElement.classList.remove("zenith-side", "zenith-side-focus");
   }
+  const NOTE_KEY = "zenith-run-note-dismissed";
   const UI_KEY = "zenith-run-ui"; // { open, layout: "below" | "side", width }
 
   function preText(pre) {
@@ -43,6 +48,64 @@
     const a = String(got).trim().split(/\s+/), b = String(want).trim().split(/\s+/);
     return a.length === b.length && a.every((t, i) => t === b[i]);
   };
+
+
+  // ---- Syntax colours and starter templates for the editor ----
+  const WORDS = (t) => new Set(t.split(" "));
+  const SLASH_CMT = /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/;
+  const C_STR = /"(?:\\[\s\S]|[^"\\\n])*"?|'(?:\\[^'\n]*|[^'\\\n])'/;
+  const SYN = {
+    cpp: { pre: true, cmt: SLASH_CMT, str: C_STR,
+      kw: WORDS("alignas asm auto bool break case catch char class const constexpr continue decltype default delete do double else enum explicit extern false float for friend goto if inline int long mutable namespace new noexcept nullptr operator private protected public register return short signed sizeof static struct switch template this throw true try typedef typename union unsigned using virtual void volatile while"),
+      ty: WORDS("vector string map set multiset multimap pair queue stack deque priority_queue bitset array list tuple unordered_map unordered_set cin cout cerr endl size_t int64_t uint64_t int32_t ll ull ld std") },
+    java: { cmt: SLASH_CMT, str: C_STR,
+      kw: WORDS("abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new null package private protected public return short static strictfp super switch synchronized this throw throws transient true false try void volatile while var val fun object override"),
+      ty: WORDS("String Integer Long Double Math System List ArrayList Map HashMap Set HashSet Scanner BufferedReader InputStreamReader StringTokenizer PrintWriter Arrays Collections") },
+    rust: { cmt: SLASH_CMT, str: /"(?:\\[\s\S]|[^"\\])*"?|'(?:\\[^'\n]*|[^'\\\n])'/,
+      kw: WORDS("as break const continue crate else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while async await dyn"),
+      ty: WORDS("i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64 bool char str String Vec Option Result Some None Ok Err Box HashMap HashSet BTreeMap") },
+    go: { cmt: SLASH_CMT, str: /"(?:\\[\s\S]|[^"\\\n])*"?|`[^`]*`?|'(?:\\[^'\n]*|[^'\\\n])'/,
+      kw: WORDS("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var true false nil"),
+      ty: WORDS("int int8 int16 int32 int64 uint uint8 uint16 uint32 uint64 float32 float64 string bool byte rune error fmt") },
+    py: { cmt: /#[^\n]*/, str: /[rbfRBF]{0,2}(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)/,
+      kw: WORDS("and as assert async await break class continue def del elif else except finally for from global if import in is lambda None nonlocal not or pass raise return try while with yield True False"),
+      ty: WORDS("int str float list dict set tuple bool bytes range len print input map sorted sum min max abs enumerate zip sys self") }
+  };
+  const NUMBER = /\b(?:0[xX][\da-fA-F']+|0[bB][01']+|\d[\d']*(?:\.\d*)?(?:[eE][+-]?\d+)?)[uUlLfFzZ]*/;
+  const PREPROC = /^[ \t]*#[ \t]*\w+(?:[ \t]*<[^>\n]*>)?/;
+  for (const S of Object.values(SYN)) {
+    S.re = new RegExp(`(${S.cmt.source})|(${S.str.source})|(${S.pre ? PREPROC.source : "(?!)"})|(${NUMBER.source})|([A-Za-z_]\\w*)|([\\s\\S])`, "gm");
+  }
+  const familyOf = (name = "") => /python|pypy/i.test(name) ? "py" : /java|kotlin|scala|c#|\.net|mono/i.test(name) ? "java" : /rust/i.test(name) ? "rust" : /\bgo\b|golang/i.test(name) ? "go" : "cpp";
+  const escapeHtml = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  function highlight(src, family) {
+    const S = SYN[family] || SYN.cpp;
+    let out = "";
+    S.re.lastIndex = 0;
+    let m;
+    while ((m = S.re.exec(src)) && m[0] !== "") {
+      const [t, cmt, str, pre, num, id] = m;
+      const cls = cmt ? "c" : str ? "s" : pre ? "p" : num ? "n" : id ? (S.kw.has(id) ? "k" : S.ty.has(id) ? "t" : src[S.re.lastIndex] === "(" ? "f" : "") : "";
+      out += cls ? `<span class="zh-${cls}">${escapeHtml(t)}</span>` : escapeHtml(t);
+    }
+    return out;
+  }
+  const DEFAULT_TEMPLATES = {
+    cpp: "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    \n    return 0;\n}\n",
+    py: "import sys\ninput = sys.stdin.readline\n\ndef main():\n    pass\n\nmain()\n",
+    java: "import java.util.*;\nimport java.io.*;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        \n    }\n}\n",
+    rust: "use std::io::{self, Read};\n\nfn main() {\n    let mut s = String::new();\n    io::stdin().read_to_string(&mut s).unwrap();\n    let mut it = s.split_ascii_whitespace();\n    \n}\n",
+    go: "package main\n\nimport (\n\t\"bufio\"\n\t\"fmt\"\n\t\"os\"\n)\n\nfunc main() {\n\tin := bufio.NewReader(os.Stdin)\n\t_ = fmt.Fprint\n\t_ = in\n}\n"
+  };
+  // Editor colour themes (the colours themselves are in styles.css). "auto" follows the page's light or dark.
+  const THEMES = [["auto", "Auto (follows page)"], ["vs-dark", "VS Code Dark+"], ["vs-light", "VS Code Light+"], ["monokai", "Monokai"], ["dracula", "Dracula"],
+    ["one-dark", "One Dark"], ["github-dark", "GitHub Dark"], ["github-light", "GitHub Light"], ["solarized-dark", "Solarized Dark"], ["solarized-light", "Solarized Light"],
+    ["nord", "Nord"], ["tokyo-night", "Tokyo Night"], ["gruvbox-dark", "Gruvbox Dark"], ["night-owl", "Night Owl"]];
+  const THEME_KEY = "zenith-run-theme";
+  // Whole-editor looks: "default" is CF Infinity's own; the others restyle toolbar, buttons, fonts and colours.
+  const STYLES = [["default", "CF Infinity"], ["leetcode", "LeetCode"], ["codechef", "CodeChef"]];
+  const STYLE_KEY = "zenith-run-style";
+  const TPL_KEY = "zenith-run-templates"; // { auto: bool, text: { [languageId]: source } }
 
   const csrf = () => document.querySelector('meta[name="X-Csrf-Token"]')?.content || document.querySelector('input[name="csrf_token"]')?.value || "";
   const cookie = (name) => (document.cookie.split("; ").find((c) => c.startsWith(`${name}=`)) || "").slice(name.length + 1);
@@ -190,9 +253,28 @@
     const grip = el("div", "zenith-run-grip");
     grip.title = "Drag to resize";
     const inner = el("div", "zenith-run-inner");
-    const head = el("div", "zenith-run-head");
+    const bar = el("div", "zenith-run-bar");
     const lang = el("select", "zenith-run-lang");
-    const runBtn = el("button", "zenith-run-btn", "Run");
+    // Small icon buttons keep the toolbar clean; each says what it does when you hover.
+    const iconBtn = (glyph, label) => { const b = el("button", "zenith-run-tool zenith-run-iconbtn", glyph); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); return b; };
+    const tplBtn = iconBtn("{ }", "Template: starter code for new problems");
+    const resetBtn = iconBtn("↺", "Reset: put the template back in the editor");
+    const gearBtn = iconBtn("⚙", "Editor settings: look and colour theme");
+    const themeSel = el("select", "zenith-run-theme");
+    themeSel.title = "Editor colour theme";
+    themeSel.setAttribute("aria-label", "Editor colour theme");
+    for (const [id, name] of THEMES) themeSel.append(Object.assign(el("option", null, name), { value: id }));
+    const styleSel = el("select", "zenith-run-theme");
+    styleSel.title = "Editor look";
+    styleSel.setAttribute("aria-label", "Editor look");
+    for (const [id, name] of STYLES) styleSel.append(Object.assign(el("option", null, name), { value: id }));
+    // Editor settings popover: the look of the whole editor (like LeetCode or CodeChef) and its colours.
+    const setPanel = el("div", "zenith-tpl zenith-ed-set");
+    setPanel.hidden = true;
+    const setRow = (label, control) => { const r = el("label", "zenith-ed-setrow"); r.append(el("span", null, label), control); return r; };
+    setPanel.append(el("div", "zenith-tpl-title", "Editor settings"), setRow("Look", styleSel), setRow("Colour theme", themeSel),
+      el("div", "zenith-run-note-text", "A look changes the whole editor to match that site. A colour theme only changes the code colours."));
+    const runBtn = el("button", "zenith-run-btn zenith-run-go", "▶ Run");
     const allBtn = el("button", "zenith-run-btn", "Run all samples");
     const stopBtn = el("button", "zenith-run-btn zenith-run-stop", "Stop");
     const submitBtn = el("button", "zenith-run-btn zenith-run-submit", "Submit");
@@ -201,11 +283,71 @@
     stopBtn.hidden = true;
     stopBtn.title = "Stop waiting for this run";
     runBtn.title = "Run with the input below (Ctrl+Enter)";
-    head.append(lang, runBtn, allBtn, stopBtn, submitBtn);
-    const note = el("div", "zenith-run-note", "⚠ Run and Submit use Codeforces' own servers, so they can be slow when Codeforces is busy.");
+    const spacer = el("span", "zenith-run-spacer");
+    bar.append(lang, tplBtn, resetBtn, gearBtn, spacer, stopBtn, runBtn, allBtn, submitBtn);
+
+    // Template panel: the starter code for the chosen language, and whether new problems start with it.
+    const tplPanel = el("div", "zenith-tpl");
+    tplPanel.hidden = true;
+    const tplTitle = el("div", "zenith-tpl-title");
+    const tplText = el("textarea", "zenith-tpl-text");
+    tplText.spellcheck = false;
+    tplText.wrap = "off";
+    const tplAutoLabel = el("label", "zenith-tpl-auto");
+    const tplAuto = el("input");
+    tplAuto.type = "checkbox";
+    tplAutoLabel.append(tplAuto, " Start new problems with this template");
+    const tplActions = el("div", "zenith-tpl-actions");
+    const tplSave = el("button", "zenith-run-btn", "Save template");
+    const tplInsert = el("button", "zenith-run-btn", "Insert into editor");
+    const tplReset = el("button", "zenith-run-btn", "Reset to default");
+    tplSave.type = tplInsert.type = tplReset.type = "button";
+    const tplMsg = el("span", "zenith-tpl-msg");
+    tplActions.append(tplSave, tplInsert, tplReset, tplMsg);
+    tplPanel.append(tplTitle, tplText, tplAutoLabel, tplActions);
+
+    // A one-time heads-up: closing it keeps it closed.
+    const note = el("div", "zenith-run-note");
+    const noteClose = el("button", "zenith-run-note-x", "×");
+    noteClose.type = "button";
+    noteClose.title = "Don't show this again";
+    noteClose.setAttribute("aria-label", "Dismiss");
+    note.append(el("span", null, "⚠ Run and Submit use Codeforces' own servers, so they can be slow when Codeforces is busy."), noteClose);
+    noteClose.addEventListener("click", () => { note.remove(); Z.saveStore(NOTE_KEY, true); });
+    // The editor: a line-number gutter, and the code drawn with colours under a transparent textarea.
     const code = el("textarea", "zenith-run-code");
     code.spellcheck = false;
+    code.wrap = "off";
+    code.setAttribute("autocomplete", "off");
+    code.setAttribute("autocapitalize", "off");
+    code.setAttribute("autocorrect", "off");
+    for (const a of ["data-gramm", "data-gramm_editor", "data-enable-grammarly"]) code.setAttribute(a, "false"); // keep Grammarly out of the code box
     code.placeholder = "Write or paste your code here";
+    const hl = el("pre", "zenith-ed-hl");
+    hl.setAttribute("aria-hidden", "true");
+    const gutter = el("pre", "zenith-ed-gut");
+    gutter.setAttribute("aria-hidden", "true");
+    const stack = el("div", "zenith-ed-stack");
+    stack.append(hl, code);
+    const editor = el("div", "zenith-ed");
+    editor.append(gutter, stack);
+    let family = "cpp", lineCount = 0, frame = 0;
+    const sync = () => { hl.scrollTop = gutter.scrollTop = code.scrollTop; hl.scrollLeft = code.scrollLeft; };
+    const paint = () => {
+      frame = 0;
+      hl.innerHTML = `${highlight(code.value, family)}\n`;
+      const n = code.value.split("\n").length;
+      if (n !== lineCount) {
+        lineCount = n;
+        gutter.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n");
+        gutter.style.width = `${String(n).length + 2.2}ch`;
+      }
+      sync();
+    };
+    const refresh = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    code.addEventListener("scroll", sync);
+    code.addEventListener("input", refresh);
+
     const ioRow = el("div", "zenith-run-io");
     const inCol = el("div"), outCol = el("div");
     const pick = el("select", "zenith-run-pick");
@@ -220,11 +362,13 @@
     outCol.append(el("div", "zenith-run-label", "Output"), output, status);
     ioRow.append(inCol, outCol);
     const results = el("div", "zenith-run-results");
-    inner.append(head, note, code, ioRow, results);
+    inner.append(bar, setPanel, tplPanel, editor, note, ioRow, results);
     root.append(grip, caption, inner);
 
     // Open/close and layout, like HackerRank: under the problem, or problem left and editor right.
     const ui = { open: true, layout: "below", width: 46, ...((await Z.loadStore(UI_KEY)) || {}) };
+    if (root !== mine) return;
+    if (await Z.loadStore(NOTE_KEY)) note.remove();
     if (root !== mine) return;
     // Minimise works like the live rating graph: the box stays where it is, showing only its title bar.
     const apply = () => {
@@ -235,6 +379,7 @@
       closeBtn.setAttribute("aria-label", closeBtn.title);
       root.classList.toggle("zenith-run-side", side);
       document.documentElement.classList.toggle("zenith-side", side);
+      syncFocus();
       document.documentElement.style.setProperty("--zenith-side-w", `${ui.width}vw`);
       belowBtn.classList.toggle("zenith-on", ui.layout === "below");
       sideBtn.classList.toggle("zenith-on", ui.layout === "side");
@@ -243,6 +388,12 @@
     // The side panel floats over the page, so it takes the page's own background and text colour
     // (a dark theme extension or Codeforces' own) instead of guessing from the system theme.
     const matchPageColours = () => {
+      // CF Infinity's own dark mode: use its palette, so the panel follows the ☾ switch exactly.
+      if (document.documentElement.classList.contains("zenith-dark")) {
+        root.style.setProperty("--zenith-side-bg", "#181a1b");
+        root.style.setProperty("--zenith-side-fg", "#e8e6e3");
+        return;
+      }
       const solid = (c) => c && c !== "transparent" && !/rgba\([^)]*,\s*0\)$/.test(c);
       let bg = null;
       for (let n = statement; n && n.nodeType === 1; n = n.parentElement) {
@@ -265,6 +416,16 @@
       window.addEventListener("pointerup", up);
     });
     apply();
+    // Flipping dark / light while the editor is at the side: recolour the panel once the page has switched.
+    let wasDark = document.documentElement.classList.contains("zenith-dark");
+    themeWatch?.disconnect();
+    themeWatch = new MutationObserver(() => {
+      const dark = document.documentElement.classList.contains("zenith-dark");
+      if (dark === wasDark) return;
+      wasDark = dark;
+      if (root === mine && ui.open && ui.layout === "side") for (const ms of [0, 200, 700]) setTimeout(matchPageColours, ms);
+    });
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
     let custom = "";
     const showPick = () => { input.value = pick.value === "custom" ? custom : samples[Number(pick.value)]?.input || ""; };
@@ -274,6 +435,7 @@
 
     const codes = (await Z.loadStore(CODE_KEY)) || {};
     code.value = codes[problemKey]?.source || "";
+    refresh();
     let saveTimer = null;
     code.addEventListener("input", () => {
       clearTimeout(saveTimer);
@@ -301,7 +463,71 @@
     for (const [v, name] of list) lang.append(Object.assign(el("option", null, name), { value: v }));
     const savedLang = await Z.loadStore(LANG_KEY);
     if (savedLang && list.some(([v]) => v === savedLang)) lang.value = savedLang;
-    lang.addEventListener("change", () => Z.saveStore(LANG_KEY, lang.value));
+
+    // Templates: your own per language, or a small default for C++, Python, Java, Rust and Go.
+    const tpl = { auto: true, text: {}, ...((await Z.loadStore(TPL_KEY)) || {}) };
+    if (root !== mine) return;
+    const langName = () => lang.selectedOptions[0]?.textContent || "";
+    const templateFor = (id) => tpl.text[id] ?? DEFAULT_TEMPLATES[familyOf(list.find(([v]) => v === id)?.[1])] ?? "";
+    let lastTemplate = "";
+    const showTemplate = () => {
+      tplTitle.textContent = `Template for ${langName()}`;
+      tplText.value = templateFor(lang.value);
+      tplAuto.checked = tpl.auto;
+    };
+    // A new problem (no code saved yet) starts from the template; it is only saved once you type.
+    const useTemplate = () => { code.value = lastTemplate = templateFor(lang.value); refresh(); };
+    family = familyOf(langName());
+    if (!code.value.trim() && tpl.auto) useTemplate();
+    showTemplate();
+    refresh();
+    lang.addEventListener("change", () => {
+      Z.saveStore(LANG_KEY, lang.value);
+      family = familyOf(langName());
+      // Swap the template along with the language, but never over code you wrote.
+      if (tpl.auto && (!code.value.trim() || code.value === lastTemplate)) useTemplate();
+      showTemplate();
+      refresh();
+    });
+    tplBtn.addEventListener("click", () => { tplPanel.hidden = !tplPanel.hidden; tplBtn.classList.toggle("zenith-on", !tplPanel.hidden); tplMsg.textContent = ""; });
+    tplSave.addEventListener("click", () => {
+      tpl.auto = tplAuto.checked;
+      tpl.text[lang.value] = tplText.value;
+      Z.saveStore(TPL_KEY, tpl);
+      tplMsg.textContent = "Saved";
+    });
+    tplReset.addEventListener("click", () => {
+      delete tpl.text[lang.value];
+      Z.saveStore(TPL_KEY, tpl);
+      showTemplate();
+      tplMsg.textContent = "Back to the default";
+    });
+    tplInsert.addEventListener("click", () => {
+      if (code.value.trim() && code.value !== lastTemplate && !confirm("Replace the code in the editor with this template?")) return;
+      code.value = lastTemplate = tplText.value;
+      code.dispatchEvent(new Event("input"));
+      code.focus();
+    });
+    tplAuto.addEventListener("change", () => { tpl.auto = tplAuto.checked; Z.saveStore(TPL_KEY, tpl); });
+    resetBtn.addEventListener("click", () => {
+      if (code.value.trim() && code.value !== lastTemplate && !confirm("Replace your code with the template?")) return;
+      code.value = lastTemplate = templateFor(lang.value);
+      code.dispatchEvent(new Event("input"));
+      code.focus();
+    });
+    const applyTheme = (id) => { if (id && id !== "auto") editor.dataset.theme = id; else delete editor.dataset.theme; };
+    const savedTheme = await Z.loadStore(THEME_KEY);
+    if (root !== mine) return;
+    if (THEMES.some(([id]) => id === savedTheme)) themeSel.value = savedTheme;
+    applyTheme(themeSel.value);
+    themeSel.addEventListener("change", () => { applyTheme(themeSel.value); Z.saveStore(THEME_KEY, themeSel.value); });
+    const applyStyle = (id) => { if (id && id !== "default") root.dataset.edstyle = id; else delete root.dataset.edstyle; };
+    const savedStyle = await Z.loadStore(STYLE_KEY);
+    if (root !== mine) return;
+    if (STYLES.some(([id]) => id === savedStyle)) styleSel.value = savedStyle;
+    applyStyle(styleSel.value);
+    styleSel.addEventListener("change", () => { applyStyle(styleSel.value); Z.saveStore(STYLE_KEY, styleSel.value); });
+    gearBtn.addEventListener("click", () => { setPanel.hidden = !setPanel.hidden; gearBtn.classList.toggle("zenith-on", !setPanel.hidden); });
 
     let stop = null;
     const busy = (on) => { runBtn.disabled = allBtn.disabled = on; stopBtn.hidden = !on; stop = on ? { stopped: false } : null; };
@@ -335,8 +561,9 @@
           try {
             const r = await Z.customRun({ source: code.value, input: samples[i].input, programTypeId: lang.value, stop });
             const ok = samples[i].output != null && Z.sameOutput(r.output, samples[i].output);
-            row.textContent = `Sample ${i + 1}: ${ok ? "✓ passed" : "✗ wrong answer"}${r.stat ? ` · ${r.stat.split("\n")[0]}` : ""}`;
+            row.textContent = "";
             row.classList.add(ok ? "zenith-ok" : "zenith-warn");
+            row.append(el("span", "zenith-run-name", `Sample ${i + 1}`), el("span", "zenith-run-pill", ok ? "Passed" : "Wrong answer"), el("span", "zenith-run-time", r.stat ? r.stat.split("\n")[0] : ""));
             if (!ok) {
               const diff = el("pre", "zenith-run-output");
               diff.textContent = `Your output:\n${r.output}\nExpected:\n${samples[i].output ?? ""}`;
