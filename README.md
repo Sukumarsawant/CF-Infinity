@@ -1,12 +1,12 @@
-<p align="center"><img src="icons/icon128.png" width="96" alt="Zenith logo"></p>
+<p align="center"><img src="icons/icon128.png" width="96" alt="CF Infinity logo"></p>
 
-# Zenith — Codeforces Toolkit
+# CF Infinity — Codeforces Toolkit
 
-An all-in-one Chrome/Edge Manifest V3 extension for Codeforces, so you don't need a separate extension for each job. Click the Zenith icon to open its settings page, where each feature can be switched on or off.
+An all-in-one Chrome/Edge Manifest V3 extension for Codeforces, so you don't need a separate extension for each job. Click the CF Infinity icon to open its settings page, where each feature can be switched on or off.
 
 ## Live rating graph
 
-On a contest's main page, Zenith adds a live rating graph in the style of CodeChef's live ratings. Every minute it reads the standings, predicts your new rating with Carrot's exact method, and plots it over the Codeforces rank colour bands, with your rivals on the same graph.
+On a contest's main page, CF Infinity adds a live rating graph in the style of CodeChef's live ratings. Every minute it reads the standings, predicts your new rating with Carrot's exact method, and plots it over the Codeforces rank colour bands, with your rivals on the same graph.
 
 - **Your handle on top**, in its rank colour, with your predicted rating, change, rank and performance under it.
 - **Rivals:** press **+ Rival** to add up to five handles. Each gets its own line and a chip with its predicted rating; × removes it. Rivals are kept for every contest.
@@ -16,7 +16,7 @@ On a contest's main page, Zenith adds a live rating graph in the style of CodeCh
 
 ## Standings: Carrot's columns
 
-On a contest's standings pages (including friends standings and rooms), Zenith adds Carrot's three columns at the end of the table:
+On a contest's standings pages (including friends standings and rooms), CF Infinity adds Carrot's three columns at the end of the table:
 
 | Column | While the contest is running | Once Codeforces publishes ratings |
 | --- | --- | --- |
@@ -28,11 +28,11 @@ Rows that aren't rated (virtual, out of competition, unrated accounts in a finis
 
 ## College and country standings
 
-Next to *Friends standings* in the contest menu, Zenith adds **College standings** and **Country standings** tabs. They show everyone from your own organization or your country, read straight from your Codeforces profile, in Codeforces' own standings frame, like the friends standings: their place, their overall rank in brackets, the problem results and the Π, Δ and ⮭ columns. You're always in the list: if you took part virtually or out of competition, your row is built from your own submissions and placed by problems solved and time, marked *(virtual)* or *(unofficial)*. Organizations and countries of rated contestants come with the rating list Zenith already loads, so only newcomers need an extra lookup.
+Next to *Friends standings* in the contest menu, CF Infinity adds **College standings** and **Country standings** tabs. They show everyone from your own organization or your country, read straight from your Codeforces profile, in Codeforces' own standings frame, like the friends standings: their place, their overall rank in brackets, the problem results and the Π, Δ and ⮭ columns. You're always in the list: if you took part virtually or out of competition, your row is built from your own submissions and placed by problems solved and time, marked *(virtual)* or *(unofficial)*. Organizations and countries of rated contestants come with the rating list CF Infinity already loads, so only newcomers need an extra lookup.
 
 ## Dark mode
 
-A ☾ button in the Codeforces header switches the whole site to dark, and ☀ switches it back. Pictures, graphs and video keep their real colours. The choice is remembered and is also on the settings page. Zenith's own boxes use the page's styles, so other dark-mode extensions such as Dark Reader recolour them too.
+A ☾ button in the Codeforces header switches the whole site to dark, and ☀ switches it back. Pictures, graphs and video keep their real colours. The choice is remembered and is also on the settings page. CF Infinity's own boxes use the page's styles, so other dark-mode extensions such as Dark Reader recolour them too.
 
 ## Problemset filters
 
@@ -40,7 +40,7 @@ On the problemset page, a filter bar above the table lets you pick divisions (Di
 
 ## Friends tracker
 
-Click the Zenith icon and **Open friends tracker**. You choose who to track: add handles one by one, or press **Import Codeforces friends** to add your whole friends list (Zenith warns you first, since a long list gets messy and makes problem pages slower to check). Zenith never reads your friends list on its own. For each handle you track it shows:
+Click the CF Infinity icon and **Open friends tracker**. You choose who to track: add handles one by one, or press **Import Codeforces friends** to add your whole friends list (CF Infinity warns you first, since a long list gets messy and makes problem pages slower to check). CF Infinity never reads your friends list on its own. For each handle you track it shows:
 
 - rating, in its rank colour
 - last rated contest and the change it gave
@@ -50,7 +50,7 @@ Click the Zenith icon and **Open friends tracker**. You choose who to track: add
 
 ## Profile analytics
 
-Under the official activity heatmap on any profile, Zenith adds four boxes:
+Under the official activity heatmap on any profile, CF Infinity adds four boxes:
 
 - **Rating-Based Heatmap:** one square per day, coloured by the hardest problem solved that day. Pick *Last 365 days* or any year. Under it: problems solved all time, in the last year and in the last month, and the longest run of solving days for each.
 - **Problem Ratings:** problems solved at each rating, as bars in rank colours.
@@ -71,7 +71,7 @@ On problem pages (contest, problemset and gym):
 
 - **Rating and tags stay hidden**, each behind its own *Click to reveal* in the Problem tags box, so revealing the rating doesn't give away the tags. *Hide* covers them again.
 - **Solved status:** the *Your progress* box says whether you've solved it, tried it, or not submitted yet.
-- **Timer:** hidden by default. Press ⏱ in the corner of *Your progress* to show it (Zenith remembers). It starts when you open a problem you haven't solved, pauses when you leave the page and carries on when you come back. ⚡ next to it means it starts by itself; click for ✋, where you press Start yourself.
+- **Timer:** hidden by default. Press ⏱ in the corner of *Your progress* to show it (CF Infinity remembers). It starts when you open a problem you haven't solved, pauses when you leave the page and carries on when you come back. ⚡ next to it means it starts by itself; click for ✋, where you press Start yourself.
 
 ## Friends' submissions
 
@@ -79,7 +79,7 @@ On every problem page, a **Friends' submissions** box in the sidebar lists the h
 
 ## Code editor
 
-A code editor on every problem page runs your code with Codeforces' own **Custom Invocation** (the Custom test tab), so nothing runs on Zenith's side. Like HackerRank, use the layout icons to choose **Below** to have it under the problem, or **Side by side** to keep the problem on the left and the editor on the right (drag its left edge to resize). The − button minimises it in place, like the live rating graph, and + opens it again; Zenith remembers your choice. Turn the editor off altogether on the settings page. Pick a language, write or paste your code, pick a sample or type your own input and press **Run** (or Ctrl+Enter). **Stop** cancels a run that's taking too long. The output and the time and memory used show under it, with a mark when it matches the sample. **Run all samples** runs each sample in turn and marks it passed or wrong, with your output next to the expected one. Your code is kept per problem, and your language is remembered. You need to be signed in to Codeforces. If Codeforces refuses a run, the editor shows Codeforces' own reply. Runs use Codeforces' own servers, so they can be slow or fail when Codeforces is busy, such as during big contests. In side-by-side mode the editor takes the page's own colours, so it matches dark themes.
+A code editor on every problem page runs your code with Codeforces' own **Custom Invocation** (the Custom test tab), so nothing runs on CF Infinity's side. Like HackerRank, use the layout icons to choose **Below** to have it under the problem, or **Side by side** to keep the problem on the left and the editor on the right (drag its left edge to resize). The − button minimises it in place, like the live rating graph, and + opens it again; CF Infinity remembers your choice. Turn the editor off altogether on the settings page. Pick a language, write or paste your code, pick a sample or type your own input and press **Run** (or Ctrl+Enter). **Stop** cancels a run that's taking too long. The output and the time and memory used show under it, with a mark when it matches the sample. **Run all samples** runs each sample in turn and marks it passed or wrong, with your output next to the expected one. Your code is kept per problem, and your language is remembered. You need to be signed in to Codeforces. If Codeforces refuses a run, the editor shows Codeforces' own reply. Runs use Codeforces' own servers, so they can be slow or fail when Codeforces is busy, such as during big contests. In side-by-side mode the editor takes the page's own colours, so it matches dark themes.
 
 ## Problem ratings
 
@@ -87,11 +87,11 @@ Like CF GetRating: each problem's difficulty rating is one click away on problem
 
 ## Send to editor
 
-Like Competitive Companion: on a problem page, **Send to editor** sends the problem's name, time and memory limits and sample tests to the editor on your computer. On a contest's *Complete problemset* page, **Send all to editor** sends every problem as one batch. It uses Competitive Companion's format and ports (1327, 4244, 6174, 10042, 10043, 10045, 27121), so CP Editor, cph for VS Code and other receivers work as they are. It is marked Beta: you need one of those receivers running (cph is a VS Code extension), and Zenith only sends to their standard ports.
+Like Competitive Companion: on a problem page, **Send to editor** sends the problem's name, time and memory limits and sample tests to the editor on your computer. On a contest's *Complete problemset* page, **Send all to editor** sends every problem as one batch. It uses Competitive Companion's format and ports (1327, 4244, 6174, 10042, 10043, 10045, 27121), so CP Editor, cph for VS Code and other receivers work as they are. It is marked Beta: you need one of those receivers running (cph is a VS Code extension), and CF Infinity only sends to their standard ports.
 
 ## Switching features on and off
 
-Click the Zenith icon in the toolbar to open the settings page and turn any feature on or off. Changes apply right away; the live graph and profile charts need a page reload.
+Click the CF Infinity icon in the toolbar to open the settings page and turn any feature on or off. Changes apply right away; the live graph and profile charts need a page reload.
 
 ## Install locally
 
@@ -102,9 +102,9 @@ Click the Zenith icon in the toolbar to open the settings page and turn any feat
 
 ### Firefox
 
-Zenith also runs on Firefox 128 or newer. For a quick try, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `manifest.json` (it lasts until Firefox closes). To keep it, upload the zip to the Mozilla Add-on Developer Hub as an unlisted add-on: Mozilla's automatic check signs it, and the signed `.xpi` installs in normal Firefox.
+CF Infinity also runs on Firefox 128 or newer. For a quick try, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `manifest.json` (it lasts until Firefox closes). To keep it, upload the zip to the Mozilla Add-on Developer Hub as an unlisted add-on: Mozilla's automatic check signs it, and the signed `.xpi` installs in normal Firefox.
 
-The box appears in the right sidebar, under the contest box. It only runs on the contest's main page, not on problem, standings or submit pages, so it doesn't repeat the work on every tab. Zenith uses the handle you're signed in with; ✎ next to it tracks any other handle.
+The box appears in the right sidebar, under the contest box. It only runs on the contest's main page, not on problem, standings or submit pages, so it doesn't repeat the work on every tab. CF Infinity uses the handle you're signed in with; ✎ next to it tracks any other handle.
 
 ## How the prediction works
 
@@ -112,7 +112,7 @@ The box appears in the right sidebar, under the contest box. It only runs on the
 - Unrated accounts count as 1400, as on Codeforces. Educational rounds only count contestants rated below 2100. Team and "unrated" contests are skipped.
 - Codeforces only lists you in the standings after your first submission, so the graph starts then.
 - Data comes from the public Codeforces API (`contest.standings`, `user.ratedList`, `contest.ratingChanges`), at most one call every two seconds.
-- After the contest, Zenith shows the official rating change. For a past contest it didn't record live, it draws a start-to-finish line for you and your rivals.
+- After the contest, CF Infinity shows the official rating change. For a past contest it didn't record live, it draws a start-to-finish line for you and your rivals.
 
 ## Files
 
@@ -131,8 +131,8 @@ The box appears in the right sidebar, under the contest box. It only runs on the
 - `src/editor.js` and `background.js`: send to editor
 - `src/problem-rating.js`: problem ratings on problem pages and lists
 - `tracker/`: the friends tracker page
-- `settings/`: the settings page that opens when you click the Zenith icon
+- `settings/`: the settings page that opens when you click the CF Infinity icon
 - `styles.css`: layout of the box (colours come from the Codeforces page)
-- `icons/`: the logo (`logo.svg`) and its PNG sizes
+- `icons/`: the logo (`logo.png`) and its smaller sizes
 
-Graph history is stored on your device, per contest and handle. Zenith never asks for or stores a password or API key.
+Graph history is stored on your device, per contest and handle. CF Infinity never asks for or stores a password or API key.

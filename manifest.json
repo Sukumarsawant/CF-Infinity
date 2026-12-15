@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Zenith — Codeforces Toolkit",
+  "name": "CF Infinity — Codeforces Toolkit",
   "version": "3.8.0",
   "description": "All-in-one Codeforces toolkit: live rating graph with rivals, Carrot-accurate standings columns, friends and college standings, friends tracker, profile analytics, rating comparison, solve streak, problem helper and send to editor.",
   "icons": {
@@ -10,7 +10,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "Zenith",
+    "default_title": "CF Infinity",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"
