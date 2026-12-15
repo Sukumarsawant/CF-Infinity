@@ -3,7 +3,7 @@
 // element's own colours are read and remapped. Light backgrounds become dark and dark text becomes
 // light, but every colour keeps its hue, so a green handle stays green, an accepted cell stays green
 // and the rating bands stay as they are. Pictures and canvases are left alone; only the Codeforces
-// logo, which is drawn on white, gets a soft frame so it doesn't look like a hole in the page.
+// logo is drawn in light colours with the same hues, so CODE reads white on the dark header.
 // It starts before the page is drawn so there is no white flash: the last choice is kept in the
 // page's own storage too, read straight away, then checked against the extension's settings.
 // A ☾ / ☀ button sits right after the language flags.
@@ -21,11 +21,11 @@ html.zenith-dark, html.zenith-dark body { background-color: ${BG} !important; co
 html.zenith-dark { color-scheme: dark; }
 html.zenith-dark ::selection { background: #1f4e79; color: #fff; }
 html.zenith-dark #header > a > img, html.zenith-dark #header img[src*="logo"], html.zenith-dark #header img[src*="sponsored"] {
-  background: #e9e9e9; border-radius: 8px; padding: 4px 8px; box-sizing: content-box; }
+  filter: invert(0.88) hue-rotate(180deg) saturate(1.4); }
 html.zenith-dark input, html.zenith-dark select, html.zenith-dark textarea { background-color: #202324 !important; color: ${FG} !important; border-color: #4a4f52 !important; }
 html.zenith-dark .zenith-theme-btn { border-color: #555; }
-.zenith-theme-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 22px; height: 22px; padding: 0; margin: 0 0 0 6px;
-  border: 1px solid #c8c8c8; background: none; border-radius: 50%; cursor: pointer; font-size: 12px; line-height: 1; vertical-align: middle; color: inherit; }
+.zenith-theme-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 20px; height: 20px; padding: 0; margin: 0 0 0 6px;
+  border: 1px solid #c8c8c8; background: none; border-radius: 50%; cursor: pointer; font-size: 11px; line-height: 1; vertical-align: top; position: relative; top: 1px; color: inherit; }
 .zenith-theme-btn:hover { border-color: #888; }
 `;
   const style = document.createElement("style");
@@ -159,6 +159,17 @@ html.zenith-dark .zenith-theme-btn { border-color: #555; }
     started = true;
     processTree(document.body);
     observer.observe(document.body, { childList: true, subtree: true });
+    // Codeforces' stylesheets can finish loading after the first pass, when many cells still read as
+    // transparent. Look again once the page has loaded, at every element that got no colours yet.
+    const rescan = () => {
+      for (const node of document.querySelectorAll("[data-zd]")) {
+        if (node.classList && ![...node.classList].some((c) => /^zd[0-9a-z]+$/.test(c)) && !node.classList.contains("zenith-theme-btn")) node.removeAttribute("data-zd");
+      }
+      processTree(document.body);
+    };
+    if (document.readyState === "complete") setTimeout(rescan, 300);
+    else window.addEventListener("load", () => setTimeout(rescan, 50), { once: true });
+    setTimeout(rescan, 2500);
   };
 
   // ---- switching -----------------------------------------------------------------------------
