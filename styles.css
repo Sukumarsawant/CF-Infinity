@@ -1,91 +1,278 @@
-#zenith-live-graph {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 420px;
-  margin: 18px 0 22px;
-  padding: 17px 19px 11px;
-  border: 1px solid #dadde0;
-  border-radius: 9px;
-  background: #fff;
-  color: #34383c;
-  font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-#zenith-live-graph.zenith-wide { max-width: none; }
-#zenith-live-graph * { box-sizing: border-box; }
-#zenith-live-graph .zenith-head,
-#zenith-live-graph .zenith-connect,
-#zenith-live-graph .zenith-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-#zenith-live-graph h2 {
-  margin: 0;
-  color: #4a4d50;
-  font-size: 22px;
-  font-weight: 650;
-  line-height: 1.25;
-}
-#zenith-live-graph #zenith-subtitle {
-  margin: 3px 0 0;
-  color: #777;
-  font-size: 12px;
-}
+/* Zenith sidebar box. Layout only: colours and borders come from Codeforces' own .roundbox styles,
+   so the box matches the page, including dark themes. */
+#zenith-live-graph { position: relative; }
+#zenith-live-graph [hidden] { display: none !important; }
+#zenith-live-graph .caption { position: relative; padding-right: 2.2em; }
 #zenith-live-graph .zenith-collapse {
-  flex: 0 0 34px;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  border-radius: 3px;
-  background: #eee;
-  color: #666;
-  font: 700 20px/34px system-ui, sans-serif;
-  cursor: pointer;
+  position: absolute; top: 50%; right: 0.4em; transform: translateY(-50%);
+  width: 1.6em; height: 1.6em; padding: 0; border: 0; border-radius: 3px;
+  background: transparent; color: inherit; font: bold 14px/1.6em Verdana, Arial, sans-serif;
+  cursor: pointer; opacity: 0.7;
 }
-#zenith-live-graph .zenith-connect {
-  justify-content: flex-start;
-  margin-top: 10px;
-  color: #777;
-  font-size: 12px;
+#zenith-live-graph .zenith-collapse:hover { opacity: 1; }
+#zenith-live-graph .zenith-body { padding: 0.5em 0.75em 0.6em; font-size: 12px; }
+
+/* Row 1: handle on the left, + Rival on the right. */
+#zenith-live-graph .zenith-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#zenith-live-graph .zenith-who { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+#zenith-live-graph .zenith-handle {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: bold 14px Verdana, Arial, sans-serif; text-decoration: none;
 }
-#zenith-live-graph .zenith-login {
-  color: #1769aa;
-  text-decoration: underline;
+#zenith-live-graph .zenith-icon,
+#zenith-live-graph .zenith-link {
+  padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; opacity: 0.6;
 }
-#zenith-live-graph .zenith-login[hidden] { display: none; }
-#zenith-live-graph .zenith-chart-wrap {
-  position: relative;
-  min-height: 320px;
-  margin-top: 3px;
+#zenith-live-graph .zenith-link { text-decoration: underline; opacity: 0.85; }
+#zenith-live-graph .zenith-icon:hover { opacity: 1; }
+#zenith-live-graph .zenith-pill {
+  flex: none; padding: 1px 8px; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 10px;
+  background: transparent; color: inherit; font: 11px Verdana, Arial, sans-serif; cursor: pointer;
 }
-#zenith-live-graph canvas {
-  display: block;
-  width: 100%;
-  height: 320px;
+#zenith-live-graph .zenith-pill:hover:not(:disabled) { border-color: currentColor; }
+#zenith-live-graph .zenith-pill:disabled { opacity: 0.4; cursor: default; }
+#zenith-live-graph .zenith-form { display: flex; gap: 4px; margin-top: 6px; }
+#zenith-live-graph .zenith-form input { flex: 1; min-width: 0; padding: 2px 4px; font: inherit; }
+
+/* Row 2: predicted rating and change on the left, rank and performance on the right. */
+#zenith-live-graph .zenith-headline {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 8px 0 2px;
 }
+#zenith-live-graph .zenith-score { display: inline-flex; align-items: baseline; gap: 8px; }
+#zenith-live-graph .zenith-new {
+  padding: 1px 8px; border-radius: 4px; background: var(--zenith-band, #ccc); color: #111;
+  font: bold 18px Verdana, Arial, sans-serif;
+}
+#zenith-live-graph .zenith-delta { font: bold 15px Verdana, Arial, sans-serif; }
+#zenith-live-graph .zenith-meta { font-size: 11px; opacity: 0.75; text-align: right; white-space: nowrap; }
+#zenith-live-graph .zenith-up { color: #0a8a0a; }
+#zenith-live-graph .zenith-down { color: #d00000; }
+
+/* Chart. */
+#zenith-live-graph .zenith-chart-wrap { position: relative; margin-top: 6px; }
+#zenith-live-graph canvas { display: block; width: 100%; height: 220px; cursor: crosshair; touch-action: pan-y; }
+#zenith-live-graph canvas.zenith-dragging { cursor: grabbing; }
 #zenith-live-graph #zenith-empty {
-  position: absolute;
-  inset: 43% 0 auto;
-  color: #777;
-  text-align: center;
-  pointer-events: none;
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 0 12px; text-align: center; opacity: 0.75; pointer-events: none;
 }
-#zenith-live-graph #zenith-empty[hidden] { display: none; }
-#zenith-live-graph .zenith-foot {
-  min-height: 28px;
-  border-top: 1px solid #eee;
-  padding-top: 7px;
-  color: #777;
-  font-size: 11px;
+#zenith-live-graph .zenith-zoom-hint { font-size: 11px; opacity: 0.55; margin: 2px 0 0 4px; }
+#zenith-live-graph .zenith-zoom { position: absolute; top: 12px; right: 12px; display: flex; gap: 2px; opacity: 0.35; transition: opacity 0.15s; }
+#zenith-live-graph .zenith-chart-wrap:hover .zenith-zoom { opacity: 1; }
+#zenith-live-graph .zenith-zoom button {
+  width: 20px; height: 20px; padding: 0; border: 1px solid rgba(0, 0, 0, 0.25); border-radius: 3px;
+  background: rgba(255, 255, 255, 0.9); color: #222; font: bold 12px/18px Verdana, Arial, sans-serif; cursor: pointer;
 }
-#zenith-live-graph.zenith-collapsed .zenith-connect,
-#zenith-live-graph.zenith-collapsed .zenith-chart-wrap,
-#zenith-live-graph.zenith-collapsed .zenith-foot { display: none; }
-@media (max-width: 600px) {
-  #zenith-live-graph { padding: 13px 12px 8px; }
-  #zenith-live-graph h2 { font-size: 19px; }
-  #zenith-live-graph .zenith-chart-wrap,
-  #zenith-live-graph canvas { min-height: 280px; height: 280px; }
+#zenith-live-graph .zenith-zoom button:disabled { opacity: 0.4; cursor: default; }
+#zenith-live-graph .zenith-tip {
+  position: absolute; z-index: 2; padding: 4px 7px; border: 1px solid rgba(0, 0, 0, 0.25); border-radius: 4px;
+  background: rgba(255, 255, 255, 0.97); color: #222; font: 11px/1.6 Verdana, Arial, sans-serif;
+  white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); pointer-events: none;
 }
+#zenith-live-graph .zenith-tip-head { font-weight: bold; }
+#zenith-live-graph .zenith-tip-row { display: flex; align-items: center; gap: 5px; }
+#zenith-live-graph .zenith-tip-row i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+#zenith-live-graph .zenith-tip-name { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+#zenith-live-graph .zenith-tip-row b { padding: 0 4px; border-radius: 3px; color: #111; }
+#zenith-live-graph .zenith-tip-rank { opacity: 0.7; }
+
+/* Rival chips. */
+#zenith-live-graph .zenith-rivals { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+#zenith-live-graph .zenith-rival {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 1px 2px 1px 6px;
+  border: 1px solid rgba(128, 128, 128, 0.35); border-left: 4px solid var(--zenith-series); border-radius: 4px; font-size: 11px;
+}
+#zenith-live-graph .zenith-rival-name { font-weight: bold; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#zenith-live-graph .zenith-rival-value { white-space: nowrap; opacity: 0.9; }
+#zenith-live-graph .zenith-rival-x { padding: 0 3px; border: 0; background: none; color: inherit; font: 13px/1 Verdana, Arial, sans-serif; cursor: pointer; opacity: 0.5; }
+#zenith-live-graph .zenith-rival-x:hover { opacity: 1; }
+
+#zenith-live-graph .zenith-msg { margin-top: 6px; font-size: 11px; opacity: 0.7; }
+#zenith-live-graph.zenith-collapsed .zenith-body { display: none; }
+#zenith-live-graph.zenith-wide { max-width: 420px; }
+
+/* Standings columns (Carrot layout). Rank colours come from Codeforces' own user-* classes. */
+.zenith-col { white-space: nowrap; text-align: center; }
+.zenith-col.zenith-hidden { display: none; }
+.zenith-delta-cell, .zenith-perf, .zenith-rank { font-weight: bold; vertical-align: middle; }
+.zenith-perf, .zenith-rank { display: inline-block; } /* lets Codeforces colour an LGM's first letter */
+.zenith-gain { color: green; }
+.zenith-loss { color: gray; }
+.zenith-grey { font-weight: bold; color: lightgrey; }
+.zenith-arrow { padding: 0 0.5em; vertical-align: middle; }
+td.zenith-rankup { background-color: #f2fff2 !important; }
+td.zenith-rankup-dark { background-color: #ebf8eb !important; }
+td.zenith-rankup-hl { background-color: #d1eef2 !important; }
+
+/* ---- College standings ---- */
+.zenith-hidden { display: none !important; }
+.zenith-college { margin-bottom: 1em; }
+.zenith-college-caption { margin: 0 0 0.5em; }
+.zenith-college-note { padding: 1em 0; color: #888; }
+.zenith-college-status { color: #888; font-size: 12px; margin-top: 0.4em; }
+.zenith-college table.standings { width: 100%; }
+.zenith-college td.contestant-cell { text-align: left; padding-left: 0.5em; }
+
+/* ---- Profile analytics ---- */
+.zenith-box { margin-top: 1em; padding: 0.8em 1em 1em; }
+.zenith-box-title { font-weight: bold; font-size: 1.25em; margin-bottom: 0.6em; }
+.zenith-muted { color: #888; }
+.zenith-svg { width: 100%; height: auto; display: block; }
+.zenith-axis-l { font-size: 12px; fill: currentColor; opacity: 0.75; }
+.zenith-grid { stroke: currentColor; stroke-opacity: 0.12; stroke-width: 1; }
+.zenith-heat-head { display: flex; align-items: center; justify-content: center; position: relative; margin-bottom: 0.4em; }
+.zenith-heat-caption { color: #888; }
+.zenith-select { position: absolute; right: 0; font: inherit; padding: 3px 6px; border: 1px solid rgba(128,128,128,0.5); border-radius: 4px; background: transparent; color: inherit; }
+.zenith-select option { color: #000; }
+.zenith-heatmap .small { margin-top: 0.4em; }
+.zenith-heat-on { stroke: rgba(0,0,0,0.15); }
+.zenith-bar:hover, .zenith-slice:hover { filter: brightness(0.88); }
+.zenith-chart-tip { position: absolute; z-index: 1000; display: flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 6px; background: rgba(0,0,0,0.8); color: #fff; font: 13px sans-serif; pointer-events: none; }
+.zenith-chart-tip i { width: 11px; height: 11px; border: 1px solid #fff; }
+.zenith-heat-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1em 1em; margin-top: 1.2em; }
+.zenith-heat-stats b { display: block; font-size: 1.35em; font-weight: normal; }
+.zenith-heat-stats span { font-size: 0.85em; opacity: 0.6; }
+.zenith-tags-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 2em; }
+.zenith-donut { width: 340px; max-width: 100%; height: auto; flex: none; }
+.zenith-tag-legend { display: grid; align-content: start; gap: 2px; font-size: 1em; max-height: 340px; overflow-y: auto; padding-right: 10px; }
+.zenith-tag-item { display: flex; align-items: center; gap: 8px; }
+.zenith-tag-item i { width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 1px solid rgba(0,0,0,0.55); }
+.zenith-unsolved-count { margin-bottom: 0.4em; font-size: 0.92em; }
+.zenith-unsolved { line-height: 1.35; font-size: 0.92em; }
+.zenith-unsolved a { text-decoration: none; margin-right: 0.1em; }
+
+/* ---- Problem helper ---- */
+.zenith-problem-inner { padding: 0.6em 1em 0.8em; text-align: center; }
+.zenith-problem-status { font-size: 12px; margin-bottom: 0.6em; }
+.zenith-state-solved { color: #0a0; font-weight: bold; }
+.zenith-state-tried { color: #c80; }
+.zenith-problem-box .caption { position: relative; }
+.zenith-timer-mode { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; padding: 0 2px; font-size: 12px; line-height: 1; cursor: pointer; opacity: 0.45; }
+.zenith-timer-mode:hover { opacity: 1; }
+.zenith-timer-mode:not(.zenith-timer-toggle) { right: 24px; }
+.zenith-timer-toggle.zenith-off { opacity: 0.3; filter: grayscale(1); }
+.zenith-timer-part[hidden] { display: none; }
+.zenith-clock { font-size: 26px; font-weight: bold; font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+.zenith-clock-controls { display: flex; gap: 6px; justify-content: center; }
+.zenith-problem-box .zenith-pill { font: inherit; font-size: 12px; padding: 2px 10px; border: 1px solid #ccc; border-radius: 12px; background: transparent; color: inherit; cursor: pointer; }
+.zenith-problem-box .zenith-pill:hover { border-color: currentColor; }
+.zenith-reveals { padding: 0.4em 0.8em 0.5em; }
+.zenith-reveal { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 12px; }
+.zenith-reveal + .zenith-reveal { border-top: 1px solid rgba(128,128,128,0.2); }
+.zenith-reveal-label { font-weight: bold; }
+.zenith-reveal-btn { font: inherit; font-size: 11px; padding: 2px 10px; color: inherit; background: rgba(128,128,128,0.1); border: 1px dashed rgba(128,128,128,0.6); border-radius: 10px; cursor: pointer; }
+.zenith-reveal-btn:hover { background: rgba(128,128,128,0.2); }
+.zenith-reveal .zenith-problem-rating { margin-left: auto; font-weight: bold; }
+
+/* ---- Friends' submissions ---- */
+.zenith-friends-body.zenith-grey { padding: 0.6em 1em; }
+.zenith-friends-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.zenith-friends-table td { padding: 6px 4px; border-top: 1px solid rgba(128,128,128,0.3); text-align: center; vertical-align: middle; }
+.zenith-friends-table tr:nth-child(odd) td { background: rgba(128,128,128,0.08); }
+.zenith-friends-who a { font-weight: bold; }
+.zenith-friends-when { line-height: 1.25; }
+.zenith-friends-tz { font-size: 10px; }
+
+/* ---- Code editor: Run on Codeforces (Custom Invocation) ---- */
+.zenith-run { margin: 1em 0; position: relative; }
+.zenith-run-caption { display: flex; align-items: center; gap: 8px; }
+.zenith-run-views { margin-left: auto; display: flex; gap: 4px; }
+.zenith-run-view { font: inherit; font-size: 12px; font-weight: normal; line-height: 1; padding: 3px 6px; min-width: 24px; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; opacity: 0.65; }
+.zenith-run-view:hover { opacity: 1; border-color: rgba(128,128,128,0.45); }
+.zenith-run-view.zenith-on { opacity: 1; background: rgba(128,128,128,0.18); border-color: rgba(128,128,128,0.45); }
+.zenith-run-min { font-size: 15px; font-weight: bold; }
+.zenith-run-icon { display: inline-flex; align-items: center; }
+/* Minimised: only the title bar stays, in the same place, like the live rating graph. */
+.zenith-run.zenith-run-min-on .zenith-run-inner, .zenith-run.zenith-run-min-on .zenith-run-grip { display: none; }
+.zenith-run-inner { padding: 0.7em 0.9em 0.9em; }
+.zenith-run-grip { display: none; }
+/* Side by side: the problem keeps the left of the window, the editor fills the right. */
+html.zenith-side body { margin-right: calc(var(--zenith-side-w, 46vw) + 6px) !important; }
+html.zenith-side #body { min-width: 0 !important; }
+.zenith-run.zenith-run-side { position: fixed; top: 0; right: 0; bottom: 0; width: var(--zenith-side-w, 46vw); margin: 0; z-index: 900; display: flex; flex-direction: column; border-radius: 0; background: var(--zenith-side-bg, #fff); color: var(--zenith-side-fg, #000); box-shadow: -2px 0 8px rgba(0,0,0,0.25); border-left: 1px solid rgba(128,128,128,0.5); }
+.zenith-run-side .caption { background: rgba(128,128,128,0.14); color: inherit; }
+.zenith-run-side .zenith-run-grip { display: block; position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 1; }
+.zenith-run-side .zenith-run-inner { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.zenith-run-side .zenith-run-code { flex: 1; min-height: 200px; resize: none; }
+.zenith-run-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 0.4em; }
+.zenith-run select, .zenith-run textarea { font: inherit; color: inherit; background: rgba(128,128,128,0.06); border: 1px solid rgba(128,128,128,0.4); border-radius: 5px; }
+.zenith-run textarea:focus, .zenith-run select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); }
+.zenith-run select { padding: 3px 6px; max-width: 100%; }
+.zenith-run-lang { margin-right: auto; max-width: 280px !important; }
+.zenith-run select option { color: #000; }
+.zenith-run-btn { font: inherit; font-size: 12px; padding: 4px 12px; border: 1px solid rgba(128,128,128,0.5); border-radius: 5px; background: transparent; color: inherit; cursor: pointer; }
+.zenith-run-btn:hover:not(:disabled) { background: rgba(128,128,128,0.14); }
+.zenith-run-btn:first-of-type { background: #3b82f6; border-color: #3b82f6; color: #fff; font-weight: bold; }
+.zenith-run-btn:first-of-type:hover:not(:disabled) { background: #2563eb; }
+.zenith-run-stop { border-color: #dc2626; color: #dc2626; }
+.zenith-run-btn[hidden] { display: none; }
+.zenith-run-btn:disabled { opacity: 0.5; cursor: default; }
+.zenith-run-note { margin: 0 0 0.6em; font-size: 11px; opacity: 0.65; }
+.zenith-run-code { display: block; width: 100%; box-sizing: border-box; min-height: 320px; padding: 10px; font: 13px/1.5 Consolas, "Courier New", monospace; tab-size: 4; resize: vertical; }
+.zenith-run-io { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 0.7em; }
+.zenith-run-label { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: bold; font-size: 12px; }
+.zenith-run-label select { font-size: 11px; font-weight: normal; padding: 1px 4px; }
+.zenith-run-input { display: block; width: 100%; box-sizing: border-box; min-height: 100px; padding: 6px 8px; font: 12px/1.45 Consolas, monospace; resize: vertical; }
+.zenith-run-output { margin: 0; min-height: 100px; max-height: 260px; overflow: auto; padding: 6px 8px; background: rgba(128,128,128,0.06); border: 1px solid rgba(128,128,128,0.3); border-radius: 5px; font: 12px/1.45 Consolas, monospace; white-space: pre-wrap; }
+.zenith-run-status { margin-top: 4px; font-size: 12px; white-space: pre-line; word-break: break-word; }
+.zenith-run-result { margin-top: 6px; font-size: 12px; }
+.zenith-run-result .zenith-run-output { min-height: 0; margin-top: 3px; }
+.zenith-run .zenith-ok { color: #16a34a; }
+.zenith-run .zenith-warn { color: #d97706; }
+
+/* ---- Send to editor ---- */
+.zenith-editor { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0.4em 0 0.8em; font-size: 12px; }
+.zenith-editor-btn { font: inherit; padding: 3px 12px; border: 1px solid #e6a800; border-radius: 12px; background: transparent; color: inherit; cursor: pointer; }
+.zenith-editor-btn:hover:not(:disabled) { background: #fff3cd; }
+.zenith-editor-btn:disabled { opacity: 0.6; cursor: default; }
+.zenith-editor-status.zenith-ok { color: #0a0; }
+.zenith-editor-status.zenith-warn { color: #c60; }
+
+/* ---- Profile: compare users on the official rating graph ---- */
+.zenith-compare { clear: both !important; float: none !important; width: 100% !important; box-sizing: border-box; justify-content: flex-start; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0.4em 0 0.6em; font-size: 13px; }
+.zenith-compare-label { font-weight: bold; }
+.zenith-compare-form { display: inline-flex; gap: 4px; margin: 0; }
+.zenith-compare-form input { width: 210px; padding: 2px 6px; border: 1px solid rgba(128,128,128,0.5); border-radius: 4px; background: transparent; color: inherit; }
+.zenith-compare-form button { padding: 2px 10px; border: 1px solid rgba(128,128,128,0.5); border-radius: 4px; background: rgba(128,128,128,0.15); color: inherit; cursor: pointer; }
+.zenith-compare-chips { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.zenith-compare-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px 1px 7px; border: 1px solid; border-radius: 12px; }
+.zenith-compare-chip i { width: 8px; height: 8px; border-radius: 50%; }
+.zenith-compare-chip a { text-decoration: none; }
+.zenith-compare-expand { margin-left: auto; padding: 2px 10px; border: 1px solid rgba(128,128,128,0.5); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; font-size: 12px; }
+.zenith-compare-expand:hover { background: rgba(128,128,128,0.15); }
+.zenith-graph-expanded { position: fixed !important; top: 4vh; left: 4vw; right: 4vw; z-index: 1001; max-height: 92vh; overflow: auto; padding: 12px 16px; background: var(--zenith-expand-bg, #fff); border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
+.zenith-graph-backdrop { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.45); }
+.zenith-compare-chip button { border: 0; background: none; cursor: pointer; font-size: 14px; line-height: 1; color: inherit; opacity: 0.6; padding: 0 2px; }
+.zenith-compare-chip button:hover { opacity: 1; }
+.zenith-compare-msg { color: #888; }
+.zenith-compare-tip { position: absolute; z-index: 1000; padding: 4px 7px; border-radius: 4px; background: rgba(60, 20, 20, 0.85); color: #fff; font-size: 12px; line-height: 1.45; pointer-events: none; }
+.zenith-compare-tip a { color: #9cf; }
+
+/* ---- Profile: solve streak ---- */
+.zenith-streak { display: flex; align-items: center; gap: 6px; }
+.zenith-fire { font-size: 20px; line-height: 1; width: 26px; text-align: center; animation: zenith-flicker 1.6s ease-in-out infinite; }
+.zenith-fire-out { filter: grayscale(1); opacity: 0.45; animation: none; }
+.zenith-streak-note { color: #888; font-size: 12px; }
+.zenith-streak-box { display: flex; align-items: center; gap: 6px; margin-bottom: 0.5em; }
+@keyframes zenith-flicker { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.12) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .zenith-fire { animation: none; } }
+
+/* ---- Problem ratings (like CF GetRating) ---- */
+.zenith-problem-rating:not([class*="user-"]) { opacity: 0.6; font-weight: normal; }
+.zenith-list-rating { float: right; margin-left: 0.5em; font-size: 0.9em; }
+
+/* ---- Friends' submissions: add a handle ---- */
+.zenith-friends-add { display: flex; gap: 6px; align-items: center; padding: 0.4em 0.8em 0.7em; }
+.zenith-friends-add input { flex: 1; min-width: 0; font: inherit; font-size: 12px; padding: 2px 6px; color: inherit; background: transparent; border: 1px solid rgba(128,128,128,0.5); border-radius: 4px; }
+.zenith-friends-add button { font: inherit; font-size: 12px; padding: 2px 10px; color: inherit; background: rgba(128,128,128,0.12); border: 1px solid rgba(128,128,128,0.6); border-radius: 4px; cursor: pointer; }
+
+/* ---- Problemset filters ---- */
+.zenith-pfilter { margin: 0 0 10px; padding: 8px 10px; border: 1px solid #e1e1e1; border-radius: 6px; background: #fafafa; font-size: 12px; }
+.zenith-pfilter[hidden] { display: none; }
+.zenith-prow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 5px; }
+.zenith-plabel { width: 62px; color: #888; }
+.zenith-pchip { border: 1px solid #ccc; background: #fff; border-radius: 12px; padding: 1px 9px; cursor: pointer; font-size: 12px; line-height: 18px; color: #333; }
+.zenith-pchip:hover { border-color: #3b5998; }
+.zenith-pchip-on { background: #3b5998; border-color: #3b5998; color: #fff; }
+.zenith-pclear { border: 0; background: none; color: #3b5998; cursor: pointer; font-size: 12px; padding: 0 4px; text-decoration: underline; }
+.zenith-pnote { color: #888; min-height: 14px; }

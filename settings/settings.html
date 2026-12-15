@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zenith settings</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <header>
+    <img src="../icons/icon48.png" width="36" height="36" alt="">
+    <div>
+      <h1>Zenith</h1>
+      <p class="muted">Turn each Codeforces feature on or off. Changes are saved right away.</p>
+    </div>
+    <span id="version" class="muted"></span>
+  </header>
+  <main>
+    <section>
+      <h2>Look</h2>
+      <label><input type="checkbox" data-key="darkMode"><span><b>Dark mode</b><small>A dark Codeforces. The ☾ in the page header switches it too.</small></span></label>
+    </section>
+    <section>
+      <h2>Contest page</h2>
+      <label><input type="checkbox" data-key="liveGraph"><span><b>Live rating graph</b><small>Predicted rating during a contest, with rivals on the same graph.</small></span></label>
+    </section>
+    <section>
+      <h2>Standings</h2>
+      <label><input type="checkbox" data-key="standingsPerf"><span><b>Π performance</b><small>Each contestant's performance rating, like Carrot.</small></span></label>
+      <label><input type="checkbox" data-key="standingsDelta"><span><b>Δ rating change</b><small>Predicted rating change for every row.</small></span></label>
+      <label><input type="checkbox" data-key="standingsRank"><span><b>⮭ Rank up</b><small>Points needed for the next rank, or the rank change.</small></span></label>
+      <label><input type="checkbox" data-key="collegeStandings"><span><b>College and country standings</b><small>You and everyone from your organization, or your country.</small></span></label>
+    </section>
+    <section>
+      <h2>Profiles</h2>
+      <label><input type="checkbox" data-key="profileAnalytics"><span><b>Analytics charts</b><small>Heatmap, problem ratings, tags and unsolved problems.</small></span></label>
+      <label><input type="checkbox" data-key="ratingCompare"><span><b>Compare users</b><small>Other handles drawn on the official rating graph.</small></span></label>
+      <label><input type="checkbox" data-key="solveStreak"><span><b>Solve streak 🔥</b><small>Days in a row with an accepted solution.</small></span></label>
+    </section>
+    <section>
+      <h2>Problems</h2>
+      <label><input type="checkbox" data-key="problemHelper"><span><b>Your progress box</b><small>Solved status in the sidebar of each problem.</small></span></label>
+      <label><input type="checkbox" data-key="showTimer"><span><b>Problem timer</b><small>Off by default. The ⏱ in the Your progress box shows it too.</small></span></label>
+      <label><input type="checkbox" data-key="timerAutoStart"><span><b>Start the timer by itself</b><small>Off means you press Start on each problem.</small></span></label>
+      <label><input type="checkbox" data-key="hideTags"><span><b>Hide tags and difficulty</b><small>Rating and tags stay hidden until you click to reveal each.</small></span></label>
+      <label><input type="checkbox" data-key="problemRating"><span><b>Problem ratings</b><small>One click to reveal on the problem, and shown in problem lists.</small></span></label>
+      <label><input type="checkbox" data-key="friendsSubmissions"><span><b>Friends' submissions</b><small>Which handles you track solved the problem. <a id="manage" href="#">Manage handles</a></small></span></label>
+      <label><input type="checkbox" data-key="problemFilter"><span><b>Problemset filters</b><small>Show only Div 2 B, only Div 3, or any mix, on the problemset page.</small></span></label>
+      <label><input type="checkbox" data-key="customRun"><span><b>Code editor</b><small>Write and run code on Codeforces' Custom test, below the problem or side by side.</small></span></label>
+      <label><input type="checkbox" data-key="sendToEditor"><span><b>Send to editor <em class="beta">Beta</em></b><small>Sends samples to cph (VS Code) or CP Editor, like Competitive Companion. Needs one of those running.</small></span></label>
+    </section>
+  </main>
+  <footer class="muted">The live graph and profile charts need a page reload; everything else changes right away.</footer>
+  <script src="settings.js"></script>
+</body>
+</html>
