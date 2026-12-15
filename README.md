@@ -103,7 +103,11 @@ Click the CF Infinity icon in the toolbar to open the settings page and turn any
 
 ### Firefox
 
-CF Infinity also runs on Firefox 128 or newer. Firefox needs its own manifest, kept in `firefox/manifest.json` so Chrome shows no warnings: copy it over the top-level `manifest.json` in a copy of the folder (or use the Firefox zip from the release). For a quick try, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick that `manifest.json` (it lasts until Firefox closes). To keep it, upload the zip to the Mozilla Add-on Developer Hub as an unlisted add-on: Mozilla's automatic check signs it, and the signed `.xpi` installs in normal Firefox.
+CF Infinity also runs on Firefox 128 or newer, from the same folder and the same zip. For a quick try, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `manifest.json` (it lasts until Firefox closes).
+
+> **Chrome shows a warning on its extensions page:** *'background.scripts' requires manifest version of 2 or lower* (and one about `browser_specific_settings`). Those two lines are there for Firefox, which needs them. Chrome ignores them, and the extension works normally, so you can ignore the warning.
+
+To keep it in Firefox, upload the zip to the Mozilla Add-on Developer Hub as an unlisted add-on: Mozilla's automatic check signs it, and the signed `.xpi` installs in normal Firefox.
 
 The box appears in the right sidebar, under the contest box. It only runs on the contest's main page, not on problem, standings or submit pages, so it doesn't repeat the work on every tab. CF Infinity uses the handle you're signed in with; ✎ next to it tracks any other handle.
 
@@ -118,7 +122,6 @@ The box appears in the right sidebar, under the contest box. It only runs on the
 ## Files
 
 - `manifest.json`: the extension and which pages it runs on (Chrome)
-- `firefox/manifest.json`: the same for Firefox
 - `src/panel.js`: the sidebar box and the chart with rank bands
 - `src/predict-cf.js`: the prediction (Carrot port)
 - `src/cf-api.js`: shared Codeforces API access (one call every two seconds)
