@@ -51,17 +51,33 @@
     }));
   };
 
-  // Rated contestants of a contest; the map also carries each user's organization (map.orgs), which
-  // the College standings use without another call. One request per page, shared by every feature.
+  // Rated contestants of a contest; the map also carries each user's organization (map.orgs) and country
+  // (map.countries), which the college and country standings use without another call. The list is big,
+  // so it's fetched once per page and kept for 12 hours (ratings before a contest don't change while it
+  // runs); only the five most recent contests are kept.
   const ratedLists = new Map();
+  const RATED_TTL = 12 * 3600_000;
+  const toMap = (rows) => {
+    const map = new Map(rows.map((r) => [r[0], r[1]]));
+    map.orgs = new Map(rows.map((r) => [r[0], r[2] || ""]));
+    map.countries = new Map(rows.map((r) => [r[0], r[3] || ""]));
+    return map;
+  };
   Z.cfRatedList = (contestId) => {
     if (!ratedLists.has(contestId)) {
-      const pending = Z.cfApi("user.ratedList", { activeOnly: "false", contestId }).then((rated) => {
-        const map = new Map(rated.map((user) => [user.handle.toLowerCase(), user.rating]));
-        map.orgs = new Map(rated.map((user) => [user.handle.toLowerCase(), user.organization || ""]));
-        map.countries = new Map(rated.map((user) => [user.handle.toLowerCase(), user.country || ""]));
-        return map;
-      });
+      const key = `zenith-rated-${contestId}`;
+      const pending = (async () => {
+        const cached = await Z.loadStore(key);
+        if (cached && Date.now() - cached.at < RATED_TTL && Array.isArray(cached.rows)) return toMap(cached.rows);
+        const rated = await Z.cfApi("user.ratedList", { activeOnly: "false", contestId });
+        const rows = rated.map((u) => [u.handle.toLowerCase(), u.rating, u.organization || "", u.country || ""]);
+        Z.saveStore(key, { at: Date.now(), rows });
+        const index = ((await Z.loadStore("zenith-rated-index")) || []).filter((id) => String(id) !== String(contestId));
+        index.unshift(contestId);
+        for (const old of index.splice(5)) { try { chrome.storage.local.remove(`zenith-rated-${old}`); } catch { /* ignore */ } }
+        Z.saveStore("zenith-rated-index", index);
+        return toMap(rows);
+      })();
       pending.catch(() => ratedLists.delete(contestId));
       ratedLists.set(contestId, pending);
     }

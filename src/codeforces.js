@@ -29,6 +29,7 @@
   let contest = null;
   let official = null; // contest.ratingChanges once the contest is rated
   let timer = null;
+  let duration = null; // contest length, remembered so a recorded line can be drawn before loading
   let busy = false;
   let notice = null; // a one-off message, such as an unknown rival, kept through the next update
   let noticeUpdates = 0;
@@ -69,9 +70,19 @@
     });
 
     if (!handle) panel.setEmpty("Sign in to Codeforces, or press ✎ to enter a handle.");
+    // The line recorded earlier shows straight away, before Codeforces answers.
+    duration = (await Z.load(`zenith-cdur-${contestId}`)) || null;
     render();
-    loadProfiles([handle, ...rivals]);
+    // Standings first: they're what the graph needs, and handle colours can wait a moment.
     schedule(0);
+    loadProfiles([handle, ...rivals]);
+  }
+
+  // The big rating list is cached by Z.cfRatedList; its request starts alongside the standings
+  // request, so the two downloads overlap.
+  function loadRatings() {
+    if (ratings) return Promise.resolve(ratings);
+    return Z.cfRatedList(contestId).then((m) => (ratings = m));
   }
 
   async function addRival(value) {
@@ -115,8 +126,12 @@
     if (busy) return;
     busy = true;
     try {
-      const result = await api("contest.standings", { contestId });
+      const standingsP = api("contest.standings", { contestId });
+      const ratingsP = loadRatings();
+      ratingsP.catch(() => {});
+      const result = await standingsP;
       contest = result.contest;
+      if (duration !== contest.durationSeconds) { duration = contest.durationSeconds; Z.save(`zenith-cdur-${contestId}`, duration); }
       const now = Date.now();
       const start = contest.startTimeSeconds * 1000;
       const end = start + contest.durationSeconds * 1000;
@@ -135,7 +150,7 @@
         panel.setEmpty(unrated);
         return;
       }
-      if (!ratings) ratings = await Z.cfRatedList(contestId);
+      if (!ratings) await ratingsP;
       const contestants = Z.cfContestants(contest, result.rows, (h) => (ratings.has(lc(h)) ? ratings.get(lc(h)) : null));
       const elapsed = Math.max(0, Math.min(contest.durationSeconds, Math.floor(now / 1000 - contest.startTimeSeconds)));
       const predictions = contestants.length ? Z.predictCodeforces(contestants, handle || null) : new Map();
@@ -246,7 +261,7 @@
     });
     if (handle) series.push({ name: handle, color: Z.MAIN_COLOR, main: true, ...lineFor(handle, history) });
     panel.setRivals(chips);
-    if (series.some((s) => s.points.length)) panel.draw(series, contest?.durationSeconds || 7200);
+    if (series.some((s) => s.points.length)) panel.draw(series, contest?.durationSeconds || duration || 7200);
   }
 
   function getSignedInHandle() {

@@ -68,7 +68,7 @@
         </div>
         <div class="zenith-chart-wrap">
           <canvas id="zenith-chart" aria-label="Predicted live rating by contest minute"></canvas>
-          <div id="zenith-empty">Loading standings…</div>
+          <div id="zenith-empty">Loading standings… Big contests take a few seconds.</div>
           <div id="zenith-tip" class="zenith-tip" hidden></div>
           <div class="zenith-zoom-hint">Click on the graph to enable the zoom feature.</div>
           <div class="zenith-zoom">
