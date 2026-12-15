@@ -4,13 +4,10 @@
 (() => {
   const Z = globalThis.Zenith;
   const m = location.pathname.match(/^\/contest\/(\d+)\/problem\/(\w+)/) || location.pathname.match(/^\/problemset\/problem\/(\d+)\/(\w+)/);
-  if (!Z || !Z.cfApi || !m) return;
+  if (!Z || !Z.cfApi || !Z.solvedMap || !m) return;
   const contestId = Number(m[1]);
   const index = m[2].toUpperCase();
   const el = Z.el;
-  Z.TRACKED_KEY = "zenith-tracker-extra";
-  const SOLVES_KEY = "zenith-tracked-solves";
-  const TTL = 10 * 60_000;
   let box = null;
 
   Z.loadSettings().then((s) => { if (s.friendsSubmissions) start(); });
@@ -18,35 +15,13 @@
     if (!s.friendsSubmissions) { box?.remove(); box = null; } else if (!box) start();
   });
 
-  Z.trackedHandles = async () => (await Z.loadStore(Z.TRACKED_KEY)) || [];
-
-  // Every problem a handle solved, as "contestId-INDEX" -> its first accepted submission. Kept 10 minutes.
-  Z.solvedMap = async (handle) => {
-    const all = (await Z.loadStore(SOLVES_KEY)) || {};
-    const key = handle.toLowerCase();
-    if (all[key] && Date.now() - all[key].at < TTL) return all[key].map;
-    const subs = await Z.cfApi("user.status", { handle });
-    const map = {};
-    for (const s of subs) {
-      if (s.verdict !== "OK" || s.problem.contestId == null) continue;
-      const k = `${s.problem.contestId}-${s.problem.index}`.toUpperCase();
-      if (!map[k] || map[k][1] > s.creationTimeSeconds) map[k] = [s.id, s.creationTimeSeconds, s.contestId ?? s.problem.contestId];
-    }
-    const fresh = (await Z.loadStore(SOLVES_KEY)) || {};
-    fresh[key] = { at: Date.now(), map };
-    // Keep the 60 most recently read handles.
-    const keys = Object.keys(fresh).sort((a, b) => fresh[b].at - fresh[a].at);
-    for (const k of keys.slice(60)) delete fresh[k];
-    Z.saveStore(SOLVES_KEY, fresh);
-    return map;
-  };
-
   async function start() {
     const me = Z.signedInHandle();
     const sidebar = document.querySelector("#sidebar");
     if (!sidebar || contestId >= 100000) return;
     box = el("div", "roundbox sidebox zenith-friends-box");
     box.append(el("div", "caption titled", "→ Friends' submissions"));
+    Z.collapsible?.(box, "zenith-fold-friends");
     const body = el("div", "zenith-friends-body zenith-grey small", "Looking for who solved this…");
     const form = el("form", "zenith-friends-add");
     const input = el("input");
@@ -59,6 +34,13 @@
     manage.title = "Open the friends tracker";
     manage.addEventListener("click", (e) => { e.preventDefault(); try { chrome.runtime.sendMessage({ type: "zenith-open-tracker" }); } catch { /* ignore */ } });
     form.append(input, add, manage);
+    form.hidden = true; // the box stays clean until you press +
+    const plus = el("button", "zenith-friends-plus", "+");
+    plus.type = "button";
+    plus.title = "Add a handle to track";
+    plus.setAttribute("aria-label", "Add a handle to track");
+    plus.addEventListener("click", () => { form.hidden = !form.hidden; plus.classList.toggle("zenith-on", !form.hidden); if (!form.hidden) input.focus(); });
+    box.firstChild.append(plus);
     box.append(body, form);
     // Above the timer (Your progress box), under the first Codeforces box.
     const progress = sidebar.querySelector(".zenith-problem-box");
@@ -66,22 +48,36 @@
     if (progress) progress.before(box); else if (first) first.after(box); else sidebar.prepend(box);
     const mine = box;
 
+    // A line under the form says what happened: added, already there, or not found.
+    const msg = el("div", "zenith-friends-msg");
+    msg.hidden = true;
+    box.append(msg);
+    let msgTimer = 0;
+    const say = (text, kind) => {
+      clearTimeout(msgTimer);
+      msg.hidden = !text;
+      msg.textContent = text || "";
+      msg.className = `zenith-friends-msg${kind ? ` zenith-friends-${kind}` : ""}`;
+      if (kind === "good") msgTimer = setTimeout(() => { msg.hidden = true; }, 4000);
+    };
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const handle = input.value.trim();
+      say("");
       if (!handle) return;
       add.disabled = true;
       try {
         const [user] = await Z.cfApi("user.info", { handles: handle });
         const list = await Z.trackedHandles();
-        if (user.handle.toLowerCase() === (me || "").toLowerCase()) { input.value = ""; input.placeholder = "That's you"; return; }
-        if (!list.some((h) => h.toLowerCase() === user.handle.toLowerCase())) list.push(user.handle);
+        if (user.handle.toLowerCase() === (me || "").toLowerCase()) { input.value = ""; say("That's you. Your own solves are in the Your progress box.", "bad"); return; }
+        if (list.some((h) => h.toLowerCase() === user.handle.toLowerCase())) { input.value = ""; say(`${user.handle} is already on your list.`, "bad"); return; }
+        list.push(user.handle);
         Z.saveStore(Z.TRACKED_KEY, list);
         input.value = "";
+        say(`✓ ${user.handle} added. Checking their submissions…`, "good");
         load();
       } catch {
-        input.value = "";
-        input.placeholder = `No user called ${handle}`;
+        say(`No Codeforces user called ${handle}.`, "bad");
       } finally { add.disabled = false; }
     });
 
@@ -90,18 +86,23 @@
       const handles = [...new Map((await Z.trackedHandles()).filter((h) => h.toLowerCase() !== (me || "").toLowerCase()).map((h) => [h.toLowerCase(), h])).values()];
       if (box !== mine) return;
       const found = [];
+      const failed = [];
       for (const [i, handle] of handles.entries()) {
         if (i && !found.length) body.textContent = `Checking ${i + 1} of ${handles.length}…`;
         try {
-          const hit = (await Z.solvedMap(handle))[`${contestId}-${index}`];
-          if (hit) { found.push({ handle, id: hit[0], at: hit[1], cid: hit[2] }); found.sort((a, b) => a.at - b.at); }
-        } catch { /* a handle that can't be read is left out */ }
+          const { solved, tried } = await Z.solvedMap(handle);
+          const k = `${contestId}-${index}`;
+          const hit = solved[k] || tried[k];
+          if (hit) { found.push({ handle, id: hit[0], at: hit[1], cid: hit[2], verdict: hit[3], ok: !!solved[k] }); found.sort((a, b) => (b.ok - a.ok) || (a.at - b.at)); }
+        } catch { failed.push(handle); }
         if (box !== mine) return;
         if (found.length) await render(body, found);
       }
+      // Say so when a handle couldn't be read, instead of claiming nobody solved it.
+      const missed = failed.length ? ` Couldn't read ${failed.length === 1 ? failed[0] : `${failed.length} handles`}; reload to try again.` : "";
       if (!found.length) {
-        body.textContent = handles.length ? "Nobody you track has solved this yet." : "Add handles below to see who solved this.";
-      }
+        body.textContent = (handles.length ? "Nobody you track has tried this yet." : "Add handles below to see who solved this.") + missed;
+      } else if (missed) body.append(el("div", "zenith-grey small zenith-friends-missed", missed.trim()));
     }
     load();
   }
@@ -119,7 +120,8 @@
       const a = el("a", null, "View solution");
       a.href = `/${s.cid >= 100000 ? "gym" : "contest"}/${s.cid}/submission/${s.id}`;
       a.target = "_blank";
-      link.append(a, el("span", "zenith-friends-ok", " ✅"));
+      a.textContent = s.ok ? "View solution" : "View attempt";
+      link.append(a, el("span", "zenith-friends-ok", s.ok ? " ✅" : ` ${({ WRONG_ANSWER: "❌", TIME_LIMIT_EXCEEDED: "⌛", MEMORY_LIMIT_EXCEEDED: "💡" })[s.verdict] || "⚠️"}`));
       const d = new Date(s.at * 1000);
       const when = el("td", "zenith-friends-when");
       when.append(

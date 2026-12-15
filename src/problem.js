@@ -34,6 +34,7 @@
     if (!box) {
       box = el("div", "roundbox sidebox zenith-tagsbox");
       box.append(el("div", "caption titled", "→ Problem tags"));
+      Z.collapsible?.(box, "zenith-fold-tags");
       const first = document.querySelector("#sidebar .roundbox");
       if (first) first.after(box); else document.querySelector("#sidebar")?.append(box);
     }

@@ -23,3 +23,5 @@ a.handle { font-weight: bold; }
 #feed { margin: 0; padding: 0 0 0 20px; }
 #feed li { padding: 3px 0; }
 @media (max-width: 700px) { body { padding: 16px; } table { display: block; overflow-x: auto; } }
+
+button.danger:hover { border-color: #c1121f; color: #c1121f; }

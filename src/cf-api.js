@@ -164,6 +164,29 @@
     return out;
   };
 
+  // A small − / + in a sidebar box's title that folds the box up to just the title; the choice is kept.
+  Z.collapsible = (box, key, tries = 10) => {
+    const caption = box?.querySelector(".caption");
+    if (!caption) { if (tries > 0) setTimeout(() => Z.collapsible(box, key, tries - 1), 100); return; }
+    if (caption.querySelector(".zenith-box-collapse")) return;
+    const button = Z.el("button", "zenith-box-collapse", "−");
+    button.type = "button";
+    const set = (folded) => {
+      box.classList.toggle("zenith-box-folded", folded);
+      button.textContent = folded ? "+" : "−";
+      button.title = folded ? "Expand" : "Collapse";
+    };
+    caption.append(button);
+    Z.loadStore(key).then((folded) => set(!!folded));
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const next = !box.classList.contains("zenith-box-folded");
+      set(next);
+      Z.saveStore(key, next);
+    });
+  };
+
   // A rating-coloured profile link, using Codeforces' own classes.
   Z.handleLink = (handle, rating) => {
     const a = Z.el("a", `rated-user ${rating == null ? "user-black" : Z.rankOf(rating).cls}`, handle);
