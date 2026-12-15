@@ -1,8 +1,9 @@
-// College and country standings: tabs in the contest menu, next to Standings. They show only the
-// contestants from your own organization (or country), read from your Codeforces profile, with the
-// same Π, Δ and ⮭ columns. You're always in the list: if you took part unofficially (virtual or out
-// of competition), your own unofficial row is added in the place your result would have.
-// They live at /contest/<id>/standings#college and #country, so the page itself is unchanged.
+// College and country standings: tabs in the contest menu, next to Standings.
+// College standings use Codeforces' own feature for user lists: your organization's members go into a
+// private list in your Codeforces account, and the tab opens Codeforces' own standings filtered by that
+// list (/contest/<id>/standings?list=<id>). Codeforces draws it, so it opens as fast as normal standings.
+// Country standings live at /contest/<id>/standings#country: the full standings filtered by the rated
+// users of your country, a list kept for a week, so after the first time they open at once.
 (() => {
   const Z = globalThis.Zenith;
   const match = location.pathname.match(/^\/contest\/(\d+)/);
@@ -21,9 +22,8 @@
   let settings = Z.SETTINGS_DEFAULTS;
   let profile = null; // { org, orgId, country } from your own profile page
   let profileError = "";
-  let orgHandles = null; // lower-case handles of your organization's members
-  let orgError = "";
-  let countryMap = null; // handle -> country, from the rated list
+  let countrySet = null; // lower-case handles of your country's rated users
+  let countryError = "";
   let myRow = undefined; // your own row when you aren't in the official standings; null if you didn't take part
   const holder = el("div", "zenith-college");
   const status = el("div", "zenith-college-status");
@@ -50,7 +50,14 @@
       li.append(a);
       after.after(li);
       after = li;
-      a.addEventListener("click", (event) => {
+      if (key === "college") {
+        collegeLink = a;
+        knownList().then((id) => { if (id) a.href = listUrl(id); });
+        a.addEventListener("click", (event) => {
+          event.preventDefault();
+          openCollege();
+        });
+      } else a.addEventListener("click", (event) => {
         if (location.pathname.startsWith(`/contest/${contestId}/standings`)) {
           event.preventDefault();
           location.hash = m.hash;
@@ -82,7 +89,8 @@
     const menu = document.querySelector(".second-level-menu-list");
     if (!menu) return;
     const tabs = [...menu.querySelectorAll(".zenith-college-tab")];
-    const on = active() ? menu.querySelector(`.zenith-${Object.keys(MODES).find((k) => MODES[k] === mode())}-tab`) : null;
+    const onList = collegeListId && new URLSearchParams(location.search).get("list") === String(collegeListId);
+    const on = onList ? menu.querySelector(".zenith-college-tab") : active() ? menu.querySelector(`.zenith-${Object.keys(MODES).find((k) => MODES[k] === mode())}-tab`) : null;
     const current = [...menu.children].find((li) => !tabs.includes(li) && !li.classList.contains("backLava") && li.classList.contains("current"));
     tabs.forEach((t) => { if (t !== on) t.classList.remove("current", "selectedLava"); });
     if (on) {
@@ -96,12 +104,81 @@
     }
   }
 
+  // ---- College standings through a Codeforces list.
+  const LIST_NAME = "CF Infinity college";
+  const LIST_KEY = "zenith-college-list";
+  let collegeLink = null;
+  let collegeListId = null;
+  let collegeNote = "";
+  const listUrl = (id) => `/contest/${contestId}/standings?list=${id}`;
+  async function knownList() {
+    const saved = await Z.loadStore(LIST_KEY);
+    if (saved && saved.owner === me() && saved.listId) collegeListId = saved.listId;
+    markTab();
+    return collegeListId;
+  }
+  const csrf = () => document.querySelector('meta[name="X-Csrf-Token"]')?.getAttribute("content") || document.querySelector('input[name="csrf_token"]')?.value || "";
+  async function findList() {
+    const doc = new DOMParser().parseFromString(await (await fetch("/lists", { credentials: "include" })).text(), "text/html");
+    const link = [...doc.querySelectorAll('a[href^="/list/"]')].find((x) => x.textContent.trim() === LIST_NAME);
+    return link ? link.getAttribute("href").split("/").pop() : null;
+  }
+  const post = (url, fields) => fetch(url, { method: "POST", credentials: "include", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ csrf_token: csrf(), ...fields }).toString() });
+
+  // Makes (once) and fills (once a week) the private list of your college's members. Codeforces lists
+  // hold up to 1000 handles, so the 1000 highest-rated members go in, plus you.
+  async function ensureCollegeList() {
+    const saved = await Z.loadStore(LIST_KEY);
+    profile ||= await loadProfile();
+    if (!profile.orgId) return null;
+    if (saved && saved.owner === me() && saved.orgId === profile.orgId && saved.listId && Date.now() - saved.at < 7 * 24 * 3600_000) return saved.listId;
+    let id = saved?.owner === me() ? saved.listId : null;
+    if (id) { const check = await fetch(`/list/${id}`, { credentials: "include" }); if (!check.ok) id = null; }
+    id ||= await findList();
+    if (!id) {
+      await post("/lists/new", { action: "saveList", englishName: LIST_NAME, russianName: "" });
+      id = await findList();
+    }
+    if (!id) throw new Error("Codeforces didn't create the list");
+    const handles = (await orgMembers(profile.orgId)).slice(0, 999);
+    if (!handles.some((h) => lc(h) === lc(me()))) handles.push(me());
+    for (let i = 0; i < handles.length; i += 200) {
+      await post(`/list/${id}`, { action: "addMembers", handlesToAdd: handles.slice(i, i + 200).join(" ") });
+    }
+    Z.saveStore(LIST_KEY, { owner: me(), orgId: profile.orgId, listId: id, at: Date.now(), count: handles.length });
+    return id;
+  }
+
+  let opening = false;
+  async function openCollege() {
+    if (opening) return;
+    opening = true;
+    const quick = me() ? await knownList() : null;
+    if (quick) { location.href = listUrl(quick); return; }
+    if (!me() || !onStandingsPage) { location.href = `/contest/${contestId}/standings#college`; return; }
+    collegeNote = "Setting up your college list on Codeforces. This happens once…";
+    if (location.hash !== "#college") location.hash = "#college";
+    render();
+    try {
+      const id = await ensureCollegeList();
+      if (!id) { collegeNote = MODES.college.none; render(); return; }
+      collegeListId = id;
+      if (collegeLink) collegeLink.href = listUrl(id);
+      location.href = listUrl(id);
+    } catch (error) {
+      collegeNote = `Couldn't set up your college list on Codeforces: ${error.message}`;
+      render();
+    }
+  }
+
   // ---- Data. Your organization and country come from your own profile page (kept for a week).
   // Codeforces' API now gives contest standings only as the whole list, with no filters, so both
   // tabs filter the standings this page already downloads for the rating columns. Your college's
   // members come from its Codeforces ratings page (kept for a day, its pages read side by side), plus
   // anyone the rated list shows at the same organization. Nothing is looked up contestant by contestant.
-  async function loadProfile() {
+  let profileP = null;
+  const loadProfile = () => (profileP ||= readProfile().catch((e) => { profileP = null; throw e; }));
+  async function readProfile() {
     const handle = me();
     const key = "zenith-my-profile";
     const cached = await Z.loadStore(key);
@@ -139,6 +216,19 @@
     return list;
   }
 
+  // Rated users of your country, from one rated-list download kept for a week (the list hardly changes
+  // from one contest to the next), so country standings open at once after the first time.
+  async function countryHandles(country) {
+    const key = `zenith-country-${lc(country)}`;
+    const cached = await Z.loadStore(key);
+    if (cached && Date.now() - cached.at < 7 * 24 * 3600_000 && Array.isArray(cached.handles)) return new Set(cached.handles);
+    const want = lc(country);
+    const users = await Z.cfApi("user.ratedList", { activeOnly: "false" });
+    const handles = users.filter((u) => lc(u.country || "") === want).map((u) => lc(u.handle));
+    Z.saveStore(key, { at: Date.now(), handles });
+    return new Set(handles);
+  }
+
   let started = false;
   async function loadData() {
     if (started) return;
@@ -147,22 +237,14 @@
       profile = await loadProfile();
     } catch (error) { profileError = error.message; render(); return; }
     render();
-    if (profile.orgId) {
-      try {
-        orgHandles = new Set((await orgMembers(profile.orgId)).map(lc));
-      } catch (error) { orgError = error.message; }
-      render();
-    }
+  }
+  let countryStarted = false;
+  async function loadCountry() {
+    if (countryStarted || !profile?.country) return;
+    countryStarted = true;
     try {
-      const rated = await Z.cfRatedList(contestId);
-      countryMap = rated.countries;
-      if (profile.org) {
-        orgHandles ||= new Set();
-        const want = lc(profile.org);
-        for (const [h, org] of rated.orgs) if (lc(org) === want) orgHandles.add(h);
-        orgError = "";
-      }
-    } catch { countryMap ||= new Map(); }
+      countrySet = await countryHandles(profile.country);
+    } catch (error) { countryError = error.message; }
     render();
   }
 
@@ -207,16 +289,9 @@
     const mine = lc(me());
     let rows;
     let problems;
-    if (!state?.standings) return null;
+    if (!state?.standings || !countrySet) return null;
     problems = state.standings.problems;
-    if (m === MODES.college) {
-      if (!orgHandles) return null;
-      rows = state.standings.rows.filter((row) => row.party.members.some((x) => lc(x.handle) === mine || orgHandles.has(lc(x.handle))));
-    } else {
-      if (!countryMap) return null;
-      const want = lc(profile.country);
-      rows = state.standings.rows.filter((row) => row.party.members.some((x) => lc(x.handle) === mine || lc(countryMap.get(lc(x.handle)) || "") === want));
-    }
+    rows = state.standings.rows.filter((row) => row.party.members.some((x) => lc(x.handle) === mine || countrySet.has(lc(x.handle))));
     if (myRow && !rows.some((r) => r.party.members.some((x) => lc(x.handle) === mine))) {
       // Where you'd be: after everyone who solved more, or as many with less penalty.
       const at = rows.findIndex((r) => r.points < myRow.points || (r.points === myRow.points && (r.penalty || 0) > (myRow.penalty || 0)));
@@ -243,7 +318,15 @@
     if (!profile) return show(note("Loading…"));
     const name = m === MODES.college ? profile.org : profile.country;
     if (!name) return show(note(m.none));
-    if (m === MODES.college && orgError && !orgHandles) return show(note(`Couldn't load your college's standings: ${orgError}`));
+    if (m === MODES.college) {
+      if (collegeNote) return show(note(collegeNote));
+      if (!profile.orgId) return show(note(m.none));
+      openCollege();
+      return show(note("Opening your college standings…"));
+    }
+    loadCountry();
+    if (countryError) return show(note(`Couldn't load your country's rated users: ${countryError}`));
+    if (!countrySet) return show(note(`Loading the rated users of ${profile.country}. This download happens once a week…`));
     const data = rowsFor(m);
     if (!data) return show(note(`Loading ${m.tab.toLowerCase()}…`));
     show(frame(name, data.rows.length, table(data.rows, data.problems, m)), status);
