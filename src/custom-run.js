@@ -202,7 +202,7 @@
     stopBtn.title = "Stop waiting for this run";
     runBtn.title = "Run with the input below (Ctrl+Enter)";
     head.append(lang, runBtn, allBtn, stopBtn, submitBtn);
-    const note = el("div", "zenith-run-note", "⚠ Run and Submit both go to Codeforces' own servers (Run uses Custom Invocation), so they can be slow or stop working when Codeforces is busy, such as during big contests.");
+    const note = el("div", "zenith-run-note", "⚠ Run and Submit use Codeforces' own servers, so they can be slow when Codeforces is busy.");
     const code = el("textarea", "zenith-run-code");
     code.spellcheck = false;
     code.placeholder = "Write or paste your code here";
