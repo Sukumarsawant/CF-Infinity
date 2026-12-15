@@ -13,6 +13,7 @@ On a contest's main page, CF Infinity adds a live rating graph in the style of C
 - **Zoom:** works like the official Codeforces graph. Click the graph once to turn zoom on, then scroll to zoom both axes around the cursor. Zooming out stops at the whole graph, and dragging pans without going past its edges. + and − zoom around the middle; double-click or ⟲ shows the whole graph.
 - **Solid lines** for every series, including the past-contest start-to-finish line.
 - **Hover** shows every line's rating, change and rank at that minute.
+- **Fast to open:** the line recorded earlier shows at once, and the big rating list is kept for 12 hours, so after the first visit only the standings are downloaded.
 
 ## Standings: Carrot's columns
 
@@ -28,15 +29,15 @@ Rows that aren't rated (virtual, out of competition, unrated accounts in a finis
 
 ## College and country standings
 
-Next to *Friends standings* in the contest menu, CF Infinity adds **College standings** and **Country standings** tabs. They show everyone from your own organization or your country, read straight from your Codeforces profile, in Codeforces' own standings frame, like the friends standings: their place, their overall rank in brackets, the problem results and the Π, Δ and ⮭ columns. You're always in the list: if you took part virtually or out of competition, your row is built from your own submissions and placed by problems solved and time, marked *(virtual)* or *(unofficial)*. Organizations and countries of rated contestants come with the rating list CF Infinity already loads, so only newcomers need an extra lookup.
+Next to *Friends standings* in the contest menu, CF Infinity adds **College standings** and **Country standings** tabs. They show everyone from your own organization or your country, read straight from your Codeforces profile, like the friends standings: their place, their overall rank in brackets, the problem results and the Π, Δ and ⮭ columns. You're always in the list: if you took part virtually or out of competition, your own row is added where your result would place you, marked *(virtual)* or *(unofficial)*. College standings load the way the CF College Standings extension does: your organization's members come from its Codeforces ratings page (kept for a day), then one small standings request asks for just those handles, so the view opens in seconds. Country standings filter the full standings with the rating list that the Π and Δ columns load anyway.
 
 ## Dark mode
 
-A ☾ button in the Codeforces header switches the whole site to dark, and ☀ switches it back. Pictures, graphs and video keep their real colours. The choice is remembered and is also on the settings page. CF Infinity's own boxes use the page's styles, so other dark-mode extensions such as Dark Reader recolour them too.
+A ☾ button next to the language flags switches the whole site to dark, and ☀ switches it back. It works the way Dark Reader does: each colour on the page is remapped instead of the page being inverted, so light backgrounds turn dark and dark text turns light while every colour keeps its hue. Rating colours, accepted and rejected cells, the rating graph's bands and the profile charts stay recognisable, pictures are left as they are, and the Codeforces logo gets a light frame. The choice is remembered and is also on the settings page.
 
 ## Problemset filters
 
-On the problemset page, a filter bar above the table lets you pick divisions (Div 1, Div 2, Div 3, Div 4, Div 1 + 2, Educational, Other) and problem letters (A to H, and I or later), in any mix: only Div 2 B, all of Div 3, or Div 2 and Div 3 C and D. **Hide solved** leaves out problems you've solved. The matching problems replace the rows of Codeforces' own table, newest first, with your solved problems in green and tried ones in red, and Codeforces' own tag and rating filters still apply. **Clear** puts the normal table back. Your choice is remembered.
+On the problemset page, a **Pick problems** box in the sidebar, styled like Codeforces' own boxes and right under its *Filter Problems* box, lets you choose a division from a dropdown (Div 1, Div 2, Div 3, Div 4, Div 1 + 2, Educational, Other), then problem letters (A to H, and I or later), so you can get only Div 2 B, or Div 3 C and D. **Sort** orders them newest or oldest first, by rating either way, or by how many people solved them. **Hide solved** leaves out problems you've solved. The matching problems replace the rows of Codeforces' own table, with your solved problems in green and tried ones in red, and Codeforces' own tag and rating filters still apply. **Clear** puts the normal table back. Your choice is remembered.
 
 ## Friends tracker
 
@@ -59,7 +60,7 @@ Under the official activity heatmap on any profile, CF Infinity adds four boxes:
 
 ## Compare users on the official rating graph
 
-On any profile, a **Compare** row sits above Codeforces' own rating graph. Type one or more handles (separated by commas or spaces) and press Add: each user's rating history is drawn on the same graph in its own colour, and the axes widen to fit. The official graph keeps its look, zoom and tooltips; hovering a compared user's point shows their rating, change, rank, contest and date. Remove a user with × on their chip. The list is remembered, up to 8 users, and comes back when you switch between "Only rated" and "All". Compared lines are drawn thin without point markers, so the graph stays readable, and **⤢ Expand** opens the graph large in the middle of the screen (Esc closes it).
+On any profile, a **Compare** row sits above Codeforces' own rating graph. Type one or more handles (separated by commas or spaces) and press Add: each user's rating history is drawn on the same graph in its own colour, and the axes widen to fit. The official graph keeps its look, zoom and tooltips; hovering a compared user's point shows their rating, change, rank, contest and date. Remove a user with × on their chip. The list is remembered, up to 8 users, and comes back when you switch between "Only rated" and "All". Compared lines are drawn thin with small dots, underneath the profile owner's own line, and **⤢ Expand** opens the graph large in the middle of the screen (Esc closes it).
 
 ## Solve streak
 
@@ -71,7 +72,7 @@ On problem pages (contest, problemset and gym):
 
 - **Rating and tags stay hidden**, each behind its own *Click to reveal* in the Problem tags box, so revealing the rating doesn't give away the tags. *Hide* covers them again.
 - **Solved status:** the *Your progress* box says whether you've solved it, tried it, or not submitted yet.
-- **Timer:** hidden by default. Press ⏱ in the corner of *Your progress* to show it (CF Infinity remembers). It starts when you open a problem you haven't solved, pauses when you leave the page and carries on when you come back. ⚡ next to it means it starts by itself; click for ✋, where you press Start yourself.
+- **Timer:** hidden by default. Press **⏱ Show timer** in *Your progress* to show it (CF Infinity remembers). It starts when you open a problem you haven't solved, pauses when you leave the page and carries on when you come back. The ⚡ button beside Pause and Reset means it starts by itself; click for ✋, where you press Start yourself.
 
 ## Friends' submissions
 
@@ -79,7 +80,7 @@ On every problem page, a **Friends' submissions** box in the sidebar lists the h
 
 ## Code editor
 
-A code editor on every problem page runs your code with Codeforces' own **Custom Invocation** (the Custom test tab), so nothing runs on CF Infinity's side. Like HackerRank, use the layout icons to choose **Below** to have it under the problem, or **Side by side** to keep the problem on the left and the editor on the right (drag its left edge to resize). The − button minimises it in place, like the live rating graph, and + opens it again; CF Infinity remembers your choice. Turn the editor off altogether on the settings page. Pick a language, write or paste your code, pick a sample or type your own input and press **Run** (or Ctrl+Enter). **Stop** cancels a run that's taking too long. The output and the time and memory used show under it, with a mark when it matches the sample. **Run all samples** runs each sample in turn and marks it passed or wrong, with your output next to the expected one. Your code is kept per problem, and your language is remembered. You need to be signed in to Codeforces. If Codeforces refuses a run, the editor shows Codeforces' own reply. Runs use Codeforces' own servers, so they can be slow or fail when Codeforces is busy, such as during big contests. In side-by-side mode the editor takes the page's own colours, so it matches dark themes.
+A code editor on every problem page runs your code with Codeforces' own **Custom Invocation** (the Custom test tab), so nothing runs on CF Infinity's side. Like HackerRank, use the layout icons to choose **Below** to have it under the problem, or **Side by side** to keep the problem on the left and the editor on the right (drag its left edge to resize). The − button minimises it in place, like the live rating graph, and + opens it again; CF Infinity remembers your choice. Turn the editor off altogether on the settings page. Pick a language, write or paste your code, pick a sample or type your own input and press **Run** (or Ctrl+Enter). **Stop** cancels a run that's taking too long. **Submit** sends your code to Codeforces for the problem, after you confirm, and takes you to your submissions. The output and the time and memory used show under it, with a mark when it matches the sample. **Run all samples** runs each sample in turn and marks it passed or wrong, with your output next to the expected one. Your code is kept per problem, and your language is remembered. You need to be signed in to Codeforces. If Codeforces refuses a run, the editor shows Codeforces' own reply. Run and Submit both use Codeforces' own servers, so they can be slow or fail when Codeforces is busy, such as during big contests; the editor says so too. In side-by-side mode the editor takes the page's own colours, so it matches dark themes.
 
 ## Problem ratings
 
@@ -102,7 +103,7 @@ Click the CF Infinity icon in the toolbar to open the settings page and turn any
 
 ### Firefox
 
-CF Infinity also runs on Firefox 128 or newer. For a quick try, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `manifest.json` (it lasts until Firefox closes). To keep it, upload the zip to the Mozilla Add-on Developer Hub as an unlisted add-on: Mozilla's automatic check signs it, and the signed `.xpi` installs in normal Firefox.
+CF Infinity also runs on Firefox 128 or newer. Firefox needs its own manifest, kept in `firefox/manifest.json` so Chrome shows no warnings: copy it over the top-level `manifest.json` in a copy of the folder (or use the Firefox zip from the release). For a quick try, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick that `manifest.json` (it lasts until Firefox closes). To keep it, upload the zip to the Mozilla Add-on Developer Hub as an unlisted add-on: Mozilla's automatic check signs it, and the signed `.xpi` installs in normal Firefox.
 
 The box appears in the right sidebar, under the contest box. It only runs on the contest's main page, not on problem, standings or submit pages, so it doesn't repeat the work on every tab. CF Infinity uses the handle you're signed in with; ✎ next to it tracks any other handle.
 
@@ -116,7 +117,8 @@ The box appears in the right sidebar, under the contest box. It only runs on the
 
 ## Files
 
-- `manifest.json`: the extension and which pages it runs on
+- `manifest.json`: the extension and which pages it runs on (Chrome)
+- `firefox/manifest.json`: the same for Firefox
 - `src/panel.js`: the sidebar box and the chart with rank bands
 - `src/predict-cf.js`: the prediction (Carrot port)
 - `src/cf-api.js`: shared Codeforces API access (one call every two seconds)
