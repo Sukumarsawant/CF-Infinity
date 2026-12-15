@@ -107,13 +107,11 @@ td.zenith-rankup-hl { background-color: #d1eef2 !important; }
 /* ---- College standings ---- */
 .zenith-hidden { display: none !important; }
 .zenith-college { margin-bottom: 1em; }
-.zenith-college-frame { background: #e1e1e1; border-radius: 6px; padding: 0 3px 3px; }
-.zenith-college-caption { padding: 6px 6px 5px; font-size: 1.4rem; }
-.zenith-college-table { background: #fff; border-radius: 4px; overflow: hidden; }
 .zenith-college-note { padding: 1em 0; color: #888; }
 .zenith-college-status { color: #888; font-size: 12px; margin-top: 0.4em; }
 .zenith-college table.standings { width: 100%; }
-.zenith-college td.contestant-cell { text-align: left; padding-left: 0.5em; }
+.zenith-college td.contestant-cell { text-align: left; padding-left: 1em; }
+.zenith-college table.standings td { padding-top: 0.4em; padding-bottom: 0.4em; }
 
 /* ---- Profile analytics ---- */
 .zenith-box { margin-top: 1em; padding: 0.8em 1em 1em; }
@@ -196,11 +194,13 @@ html.zenith-side #body { min-width: 0 !important; }
 .zenith-run-side .zenith-run-grip { display: block; position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 1; }
 .zenith-run-side .zenith-run-inner { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: auto; }
 .zenith-run-side .zenith-run-code { flex: 1; min-height: 200px; resize: none; }
-.zenith-run-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 0.4em; }
+.zenith-run-head { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin-bottom: 0.4em; }
+.zenith-run-head > * { box-sizing: border-box; height: 30px; margin-top: 0 !important; margin-bottom: 0 !important; }
+.zenith-run-head .zenith-run-lang { padding: 0 6px; }
 .zenith-run select, .zenith-run textarea { font: inherit; color: inherit; background: rgba(128,128,128,0.06); border: 1px solid rgba(128,128,128,0.4); border-radius: 5px; }
 .zenith-run textarea:focus, .zenith-run select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); }
 .zenith-run select { padding: 3px 6px; max-width: 100%; }
-.zenith-run-lang { margin-right: auto; max-width: 280px !important; }
+.zenith-run-lang { margin-right: 4px; max-width: 280px !important; }
 .zenith-run select option { color: #000; }
 .zenith-run-btn { font: inherit; font-size: 12px; padding: 4px 12px; border: 1px solid rgba(128,128,128,0.5); border-radius: 5px; background: transparent; color: inherit; cursor: pointer; }
 .zenith-run-btn:hover:not(:disabled) { background: rgba(128,128,128,0.14); }
@@ -270,18 +270,18 @@ html.zenith-side #body { min-width: 0 !important; }
 
 /* ---- Problemset filters ---- */
 .zenith-pfilter[hidden] { display: none; }
-.zenith-pbody { padding: 0.6em 1em 0.8em; font-size: 13px; }
-.zenith-prow { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
-.zenith-plabel { width: 64px; flex: none; }
-.zenith-pselect { flex: 1; min-width: 0; font-size: 13px; padding: 1px 2px; }
-.zenith-pletters { display: flex; flex-wrap: wrap; gap: 3px; flex: 1; }
-.zenith-pchip { border: 1px solid #b9b9b9; background: #fff; border-radius: 3px; min-width: 24px; padding: 0 4px; cursor: pointer; font-size: 12px; line-height: 20px; color: #333; }
-.zenith-pchip:hover { border-color: #3b5998; }
-.zenith-pchip-on { background: #3b5998; border-color: #3b5998; color: #fff; }
-.zenith-pfoot { display: flex; justify-content: space-between; align-items: center; }
-.zenith-pcheck { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
-.zenith-pclear { font-size: 12px; }
-.zenith-pnote { color: #888; font-size: 12px; margin-top: 4px; min-height: 14px; }
+.zenith-pbody { padding: 0.5em 0.5em 0.6em; }
+.zenith-prow { display: flex; align-items: center; gap: 6px; margin-bottom: 0.5em; }
+.zenith-plabel { width: 6.5em; flex: none; }
+.zenith-pselect { flex: 1; min-width: 0; font: inherit; font-size: 1.2rem; padding: 1px; border: 1px solid #aaa; border-radius: 0; background: #fff; color: inherit; }
+.zenith-pletters { display: flex; flex-wrap: wrap; gap: 2px; flex: 1; }
+.zenith-pchip { font: inherit; font-size: 1.2rem; min-width: 1.9em; padding: 0 3px; line-height: 1.6em; border: 1px solid #aaa; border-radius: 0; background: #fff; color: inherit; cursor: pointer; }
+.zenith-pchip:hover { background: #f0f0f0; }
+.zenith-pchip-on, .zenith-pchip-on:hover { background: #e1e1e1; border-color: #777; font-weight: bold; }
+.zenith-pfoot { position: relative; text-align: center; margin-top: 0.6em; }
+.zenith-papply { font: inherit; font-size: 1.3rem; padding: 1px 2.5em; cursor: pointer; }
+.zenith-pclear { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 1.1rem; }
+.zenith-pnote { color: #888; font-size: 1.1rem; margin-top: 0.4em; text-align: center; min-height: 14px; }
 .zenith-pmore-row { text-align: center; margin: 8px 0 14px; }
 .zenith-pmore { border: 1px solid #b9b9b9; background: #f6f6f6; border-radius: 3px; padding: 3px 14px; cursor: pointer; }
 .zenith-run-submit { margin-left: auto; background: #3b5998 !important; border-color: #3b5998 !important; color: #fff !important; }

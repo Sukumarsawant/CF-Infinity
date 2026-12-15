@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CF Infinity — Codeforces Toolkit",
-  "version": "3.9.0",
+  "version": "3.9.1",
   "description": "All-in-one Codeforces toolkit: live rating graph with rivals, Carrot-accurate standings columns, friends and college standings, friends tracker, profile analytics, rating comparison, solve streak, problem helper and send to editor.",
   "icons": {
     "16": "icons/icon16.png",
