@@ -21,7 +21,13 @@ html.zenith-dark, html.zenith-dark body { background-color: ${BG} !important; co
 html.zenith-dark { color-scheme: dark; }
 html.zenith-dark ::selection { background: #1f4e79; color: #fff; }
 html.zenith-dark #header > a > img, html.zenith-dark #header img[src*="logo"], html.zenith-dark #header img[src*="sponsored"] {
-  filter: invert(0.88) hue-rotate(180deg) saturate(1.4); }
+  filter: invert(1) hue-rotate(180deg) saturate(1.5) brightness(1.3); mix-blend-mode: lighten; }
+html.zenith-dark #header > a, html.zenith-dark #header { isolation: auto; }
+html.zenith-dark a:not([class]):link { color: #8ab4f8 !important; }
+html.zenith-dark a:not([class]):visited { color: #c58af9 !important; }
+html.zenith-dark .problems tr.accepted-problem td, html.zenith-dark tr.accepted-problem > td { background-color: #1d3320 !important; }
+html.zenith-dark .problems tr.rejected-problem td, html.zenith-dark tr.rejected-problem > td { background-color: #3a1d1d !important; }
+html.zenith-dark tr.highlighted-row > td { background-color: #1e3346 !important; }
 html.zenith-dark input, html.zenith-dark select, html.zenith-dark textarea { background-color: #202324 !important; color: ${FG} !important; border-color: #4a4f52 !important; }
 html.zenith-dark .zenith-theme-btn { border-color: #555; }
 .zenith-theme-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 20px; height: 20px; padding: 0; margin: 0 0 0 6px;
