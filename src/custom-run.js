@@ -102,6 +102,29 @@
     return data;
   }
 
+  // The form Codeforces' own Submit page posts, built for this problem.
+  Z.submitForm = ({ source, programTypeId }) => {
+    const [, kind, id, index] = m;
+    const action = kind === "problemset" ? "/problemset/submit" : `/${kind}/${id}/submit`;
+    const c = cookie("39ce7");
+    const fields = { csrf_token: csrf(), ftaa, bfaa: "f1b3f18c715565b589b7823cda7448ce", action: "submitSolutionFormSubmitted",
+      programTypeId, source, tabSize: "4", sourceFile: "", _tta: String(c ? Z.tta(c) : 594),
+      ...(kind === "problemset" ? { submittedProblemCode: `${id}${index.toUpperCase()}` } : { submittedProblemIndex: index.toUpperCase() }) };
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = `${action}?csrf_token=${encodeURIComponent(csrf())}`;
+    form.acceptCharset = "utf-8";
+    form.hidden = true;
+    for (const [k, v] of Object.entries(fields)) {
+      const f = document.createElement(k === "source" ? "textarea" : "input");
+      f.name = k;
+      f.value = v;
+      form.append(f);
+    }
+    document.body.append(form);
+    return form;
+  };
+
   // One run through Custom Invocation: send the code, then ask for the result until it is ready.
   // Stop ends the wait on this page; Codeforces still finishes the run on its side, which is harmless.
   const stopped = () => Object.assign(new Error("Stopped."), { stopped: true });
@@ -172,12 +195,14 @@
     const runBtn = el("button", "zenith-run-btn", "Run");
     const allBtn = el("button", "zenith-run-btn", "Run all samples");
     const stopBtn = el("button", "zenith-run-btn zenith-run-stop", "Stop");
-    runBtn.type = allBtn.type = stopBtn.type = "button";
+    const submitBtn = el("button", "zenith-run-btn zenith-run-submit", "Submit");
+    submitBtn.title = "Submit this code to Codeforces for this problem";
+    runBtn.type = allBtn.type = stopBtn.type = submitBtn.type = "button";
     stopBtn.hidden = true;
     stopBtn.title = "Stop waiting for this run";
     runBtn.title = "Run with the input below (Ctrl+Enter)";
-    head.append(lang, runBtn, allBtn, stopBtn);
-    const note = el("div", "zenith-run-note", "Runs on Codeforces' own servers (Custom Invocation), so it can be slow or stop working when Codeforces is busy, such as during big contests.");
+    head.append(lang, runBtn, allBtn, stopBtn, submitBtn);
+    const note = el("div", "zenith-run-note", "⚠ Run and Submit both go to Codeforces' own servers (Run uses Custom Invocation), so they can be slow or stop working when Codeforces is busy, such as during big contests.");
     const code = el("textarea", "zenith-run-code");
     code.spellcheck = false;
     code.placeholder = "Write or paste your code here";
@@ -325,6 +350,13 @@
         }
       } finally { busy(false); }
     }
+    // Submit sends the same form as Codeforces' own Submit page, so the page goes to your submissions
+    // afterwards, or back to the Submit page with Codeforces' message if something is wrong.
+    submitBtn.addEventListener("click", () => {
+      if (!code.value.trim()) { status.textContent = "Write some code first."; return; }
+      if (!confirm(`Submit this code for problem ${m[3].toUpperCase()}?`)) return;
+      Z.submitForm({ source: code.value, programTypeId: lang.value }).submit();
+    });
     runBtn.addEventListener("click", runOne);
     allBtn.addEventListener("click", runAll);
     if (!samples.length) allBtn.hidden = true;
