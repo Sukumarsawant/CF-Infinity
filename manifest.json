@@ -32,8 +32,8 @@
   "content_scripts": [
     {
       "matches": [
-        "https://codeforces.com/*",
-        "https://www.codeforces.com/*"
+        "https://codeforces.com/profile/*",
+        "https://www.codeforces.com/profile/*"
       ],
       "js": [
         "src/cf-api.js",

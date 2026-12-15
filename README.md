@@ -14,7 +14,7 @@
   <a href="https://github.com/Sukumarsawant/CF-Infinity/issues">Report a problem</a>
 </p>
 
-<p align="center"><img src="docs/problemset.png" alt="The Codeforces problemset with CF Infinity's Pick problems, Sharingan and Friends online boxes" width="860"></p>
+<p align="center"><img src="docs/problemset.png" alt="The Codeforces problemset with CF Infinity's Pick problems and Sharingan boxes" width="860"></p>
 
 > The screenshots on this page use made-up handles and sample data, so nobody's real account is shown.
 
@@ -32,7 +32,7 @@ CF Infinity is a Manifest V3 extension for Chrome, Edge and Firefox (128 or newe
 | ⌨️ | **Code editor** | Write and run code under the problem or beside it, with LeetCode and CodeChef looks and 14 colour themes |
 | 🎯 | **Pick problems** | Only Div 2 B? Choose a division and letters, then sort, and the table follows |
 | 👁 | **Sharingan** | Type any user and the problemset lists only what they solved *(off by default)* |
-| 🟢 | **Friends online** | Which of the friends you track are on Codeforces right now |
+| 🟢 | **Friends online** | Which of the friends you track are on Codeforces right now, on your own profile page |
 | 👥 | **Friends tracker, submissions and badges** | Who solved the problem you're reading, and what your friends have been up to |
 | 📊 | **Profile analytics** | Rating heatmap, problem ratings, tags, unsolved problems *(off by default)* |
 | 🔥 | **Solve streak, compare users** | Days in a row with an accepted solution; other handles drawn on the official rating graph |
@@ -53,16 +53,20 @@ A code editor sits on every problem page and runs your code with Codeforces' own
 - **Running:** **Run** (or Ctrl+Enter) uses your own input or a sample; **Run all samples** marks each sample *Passed* or *Wrong answer* with your output beside the expected one; **Stop** cancels; **Submit** sends the code to Codeforces after you confirm. Your code is kept per problem.
 - **Honest warning:** Run and Submit use Codeforces' own servers, so they can be slow during big contests. The editor says so once, and you can close the note for good.
 
-## Problemset: Pick problems, Sharingan and Friends online
+## Problemset: Pick problems and Sharingan
 
 These live in the problemset sidebar, in the same style as Codeforces' own boxes. Each one folds up with its − button.
 
 - **Pick problems:** choose a division (Div 1 to Div 4, Div 1 + 2, Educational, Other), then problem letters (A to H, I or later), and a sort order. The table changes only when you press **Apply**; the matching problems replace its rows, drawn like Codeforces' own, and Codeforces' tag and rating filters still apply. **Clear** puts the normal table back.
 - **Sharingan** *(off by default)*: type a handle and press **Show**, and the table lists only the problems that user solved. **Only problems I haven't solved** shows what they solved that you haven't. Everything else on the page keeps working on top of their list: the difficulty and tag filters, Pick problems, *Hide solved problems*, *Show tags for unsolved problems*, and the ⚡ and ✓ column buttons, which sort the list in place (press again to flip). The red switch turns Sharingan off and on without forgetting the handle, and it stays on across page loads. It reads the user's public submissions, so hidden ones can't be seen.
-- **Friends online:** a box in the right column listing the friends you track who are on Codeforces now, with a green dot, most recent first. *Show all* lists everyone. The API's last-online time only records activity, so the box also reads each friend's profile page for its *Last visit* line (up to 40 friends every two minutes, shared between tabs). It stays out of the way on other people's profile pages.
 - **Friends on the problemset** *(off by default)*: small round badges at the end of a problem's row for the friends who solved it, with a hover list.
 
-## Friends tracker and friends' submissions
+## Friends online, tracker and friends' submissions
+
+<p align="center"><img src="docs/friends-online.png" alt="The Friends online box" width="300"></p>
+
+**Friends online** is a box in the right column of your own profile page (and only there). It lists the friends you track who are on Codeforces now, with a green dot, most recent first; *Show all* lists everyone, and − folds it up. The API's last-online time only records activity, so the box also reads each friend's profile page for its *Last visit* line (up to 40 friends every two minutes, shared between tabs).
+
 
 <p align="center"><img src="docs/tracker.png" alt="The friends tracker page with sample handles" width="760"></p>
 

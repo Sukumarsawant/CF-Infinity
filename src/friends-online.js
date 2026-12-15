@@ -1,4 +1,4 @@
-// Friends online: a box in the right column listing which of the friends you track are on Codeforces
+// Friends online: a box in the right column of your own profile page, listing which of the friends you track are on Codeforces
 // right now. The API's "last online" time only records activity: a user the profile page calls "online
 // now" can read hours old there. So the profile page's "Last visit" line is read for up to 40 friends every
 // two minutes, three at a time, longest-unchecked first (the results are shared by all open tabs). One user.info call covers names, ratings and photos for up to 300 handles. People seen in the last
@@ -203,16 +203,15 @@
     box = null;
   }
 
-  // Your own list belongs on your own pages: on someone else's profile it stays out of the way.
-  function onSomeoneElsesProfile() {
+  // It belongs on your own profile page, and nowhere else.
+  function notMyProfile() {
     const m = location.pathname.match(/^\/profile\/([^/]+)/);
-    if (!m) return false;
     const me = Z.signedInHandle?.();
-    return !me || decodeURIComponent(m[1]).toLowerCase() !== me.toLowerCase();
+    return !m || !me || decodeURIComponent(m[1]).toLowerCase() !== me.toLowerCase();
   }
 
   async function start() {
-    if (box || onSomeoneElsesProfile() || !(await enabled())) return;
+    if (box || notMyProfile() || !(await enabled())) return;
     if (!mount()) return;
     draw();
     refresh(false);
