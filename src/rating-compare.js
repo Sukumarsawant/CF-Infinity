@@ -245,11 +245,9 @@
     message(failed.length ? `Couldn't load ${failed.join(", ")}.` : "");
   }
 
-  // ---- Drawing. The official series stay exactly as Codeforces made them; Zenith's lines go after them.
+  // ---- Drawing. The official series stay exactly as Codeforces made them; Zenith's lines go underneath them.
   function officialSeries(plot) {
-    const all = plot.getData();
-    if (state.baseCount == null) state.baseCount = all.length;
-    return all.slice(0, state.baseCount);
+    return plot.getData().filter((series) => !series.zenith);
   }
 
   function redraw() {
@@ -262,8 +260,8 @@
         label: h.handle,
         color: h.color,
         data: rows.map((r) => [r.t, r.rating]),
-        lines: { show: true, lineWidth: 1.6 },
-        points: { show: false },
+        lines: { show: true, lineWidth: 1.4 },
+        points: { show: true, radius: 2, lineWidth: 1, fill: true, fillColor: "#fff" },
         hoverable: true,
         clickable: false,
         shadowSize: 0,
@@ -276,7 +274,9 @@
     if (legend) { if (state.legendShow == null) state.legendShow = legend.show !== false; legend.show = extra.length ? false : state.legendShow; }
     state.busy = true;
     try {
-      plot.setData([...base, ...extra]);
+      // Compared lines go first so Flot draws them underneath the profile's own line.
+      state.extraCount = extra.length;
+      plot.setData([...extra, ...base]);
       plot.setupGrid();
       plot.draw();
     } finally { state.busy = false; }
@@ -359,8 +359,10 @@
         return;
       }
       tip.hidden = true;
+      // Codeforces' own tooltip looks its contest up by series number, which moved up by the compared lines.
+      const theirs = item ? { ...item, seriesIndex: item.seriesIndex - (state.extraCount || 0) } : item;
       for (const handler of official) {
-        try { handler.call(this, event, pos, item); } catch { /* the official handler failing must not break hovering */ }
+        try { handler.call(this, event, pos, theirs); } catch { /* the official handler failing must not break hovering */ }
       }
     });
     el.addEventListener("mouseleave", () => { tip.hidden = true; });
