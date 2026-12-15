@@ -34,7 +34,10 @@
   const lc = (h) => h.toLowerCase();
 
   // ---- The tabs, in Codeforces' own contest menu.
+  // The tabs belong to the standings: they show up there (including the friends standings) and nowhere else.
+  const inStandings = /^\/contest\/\d+\/standings/.test(location.pathname);
   function addTab() {
+    if (!inStandings) return;
     const menu = document.querySelector(".second-level-menu-list");
     if (!menu || menu.querySelector(".zenith-college-tab")) return;
     const items = [...menu.children].filter((li) => !li.classList.contains("backLava"));
@@ -58,7 +61,7 @@
           openCollege();
         });
       } else a.addEventListener("click", (event) => {
-        if (location.pathname.startsWith(`/contest/${contestId}/standings`)) {
+        if (onStandingsPage) {
           event.preventDefault();
           location.hash = m.hash;
         }
@@ -106,6 +109,20 @@
 
   // ---- College standings through a Codeforces list.
   const LIST_NAME = "CF Infinity college";
+  // Codeforces pins a small "<list name> ✕" tag at the bottom right while a list filters the standings. It's
+  // Codeforces' own tag, and our list is an implementation detail, so it is hidden (only ours, by name).
+  let hideTagOn = false; // the "Hide the list tag" setting
+  const hideListChip = () => {
+    if (!hideTagOn || !/[?&]list=/.test(location.search)) return; // the tag only exists while a list filters the standings
+    const hits = [...document.querySelectorAll("body *")].filter((n) => n.children.length <= 4 && n.textContent.length < 60 && n.textContent.includes(LIST_NAME) && !n.closest(".zenith-college-frame, .second-level-menu-list"));
+    for (const hit of hits) {
+      for (let n = hit; n && n !== document.body; n = n.parentElement) {
+        if (getComputedStyle(n).position === "fixed") { n.style.setProperty("display", "none", "important"); break; }
+      }
+    }
+  };
+  new MutationObserver(() => hideListChip()).observe(document.body, { childList: true });
+  for (const ms of [0, 400, 1200, 3000, 6000]) setTimeout(hideListChip, ms);
   const LIST_KEY = "zenith-college-list";
   let collegeLink = null;
   let collegeListId = null;
@@ -444,8 +461,11 @@
   window.addEventListener("popstate", render);
   (async () => {
     settings = await Z.loadSettings();
+    hideTagOn = settings.hideListTag;
+    hideListChip();
+    Z.onSettingsChange((next) => { hideTagOn = next.hideListTag; hideListChip(); });
     if (!settings.collegeStandings) return;
-    if (!onStandingsPage) { addTab(); return; } // elsewhere in the contest, the tab just links here
+    if (!onStandingsPage) { addTab(); return; } // addTab does nothing outside the standings
     Z.onSettingsChange((s) => { settings = s; render(); });
     addTab();
     render();

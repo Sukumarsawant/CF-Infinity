@@ -24,12 +24,18 @@
 
   // Each switch on the settings page takes effect at once: a block switched off is removed, leaving no gap.
   let subs = null;
+  // The charts need every submission; the streak only needs recent days, so with the charts off a much
+  // smaller download is enough (a big account's whole history is several megabytes).
+  let analyticsOn = true;
+  let subsRecent = null;
   const readSubs = () => (subs ||= Z.cfApi("user.status", { handle }));
+  const readRecent = () => (analyticsOn ? readSubs() : (subsRecent ||= Z.cfApi("user.status", { handle, from: 1, count: 3000 })));
   function apply(settings) {
+    analyticsOn = !!settings.profileAnalytics;
     document.documentElement.dataset.zenithCompare = settings.ratingCompare ? "on" : "off";
     const streak = document.querySelector(".zenith-streak, .zenith-streak-box");
     if (!settings.solveStreak) streak?.remove();
-    else if (!streak) readSubs().then((list) => { if (!document.querySelector(".zenith-streak, .zenith-streak-box")) showStreak(list); }).catch(() => {});
+    else if (!streak) readRecent().then((list) => { if (!document.querySelector(".zenith-streak, .zenith-streak-box")) showStreak(list); }).catch(() => {});
     const analytics = document.querySelector(".zenith-analytics");
     if (!settings.profileAnalytics) analytics?.remove();
     else if (!analytics) start(readSubs());

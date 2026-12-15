@@ -86,6 +86,9 @@
   }
 
   async function addRival(value) {
+    // A new try starts clean, so an earlier "no user" message can't linger after a good handle.
+    notice = null;
+    panel.setMessage(null);
     if (rivals.some((r) => lc(r) === lc(value)) || lc(value) === lc(handle)) return;
     if (rivals.length >= Z.MAX_RIVALS) return;
     try {

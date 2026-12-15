@@ -212,7 +212,8 @@
     catch { resolve(""); }
   });
 
-  const CACHE_PREFIX = "zenith-dark-css:";
+  const CACHE_PREFIX = "zenith-dark-css2:"; // bumped when the recolouring changes, so old saved copies are not reused
+  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("zenith-dark-css:")) localStorage.removeItem(k); } } catch { /* ignore */ }
   const overrides = new Map(); // source element → its override <style>
   // The plain dark fallback stays until every stylesheet has its copy, so nothing flashes white.
   let pending = 0, domReady = false, fallbackEl = null;
@@ -351,10 +352,17 @@ html.zenith-dark * { scrollbar-color: ${mapColor("#b0b0b0", "bg")} ${mapColor("#
 html.zenith-dark :is(#header > div:first-child img, #userActivityGraph rect[data-items=""], .delete-resource-link, .action-link img,
   .non-decorated img[src$="tablesorter-bg.gif"], .tex-formula) { filter: invert(100%) hue-rotate(180deg); }
 html.zenith-dark :is(.datatable, .datatable > div, .roundbox) { border-radius: 6px; }
-html.zenith-dark :is(.lt, .rt, .lb, .rb, .ilt, .irt, .roundbox-lt, .roundbox-rt, .roundbox-lb, .roundbox-rb) { display: none; }
+html.zenith-dark :is(.lt, .rt, .lb, .rb, .ilt, .irt, .ilb, .irb, .roundbox-lt, .roundbox-rt, .roundbox-lb, .roundbox-rb) { display: none !important; }
+/* Striped table rows (Codeforces marks every other row "dark"): stated here too, so no page can leave them white. */
+html.zenith-dark :is(.datatable, table) :is(td, th).dark, html.zenith-dark .datatable .dark { background-color: ${mapColor("#f8f8f8", "bg")}; color: ${FG}; }
 html.zenith-dark :is(.backLava, .leftLava) { border-radius: 4.5px; }
 html.zenith-dark :is(.backLava, .leftLava, .bottomLava, .cornerLava) { background: ${mapColor("#bebebe", "bg")} !important; }
 html.zenith-dark .sidebar-menu ul li { border-color: transparent !important; }
+/* Charts (Highcharts): the white outlines of bars and pie slices are too harsh on a dark page. */
+html.zenith-dark .highcharts-series :is(path, rect)[data-zi-stroke][data-zi-stroke][data-zi-stroke][data-zi-stroke] { stroke: ${mapColor("#808080", "border")} !important; }
+html.zenith-dark .highcharts-pie-series :is(path, rect)[data-zi-stroke][data-zi-stroke][data-zi-stroke][data-zi-stroke] { stroke: ${BG} !important; }
+html.zenith-dark .highcharts-container :is(path, rect)[stroke="#ffffff"] { stroke: ${BG}; }
+html.zenith-dark .highcharts-tooltip-box, html.zenith-dark .highcharts-tooltip path { fill: ${mapColor("#f7f7f7", "bg")}; stroke: ${mapColor("#808080", "border")}; }
 html.zenith-dark :is(.highlighted-row td, .highlighted-row th) { background-color: ${mapColor("rgb(195, 205, 215)", "bg")} !important; }
 ${inlineRules}
 .zenith-theme-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 20px; height: 20px; padding: 0; margin: 0 0 0 6px;

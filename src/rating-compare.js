@@ -87,7 +87,7 @@
       </form>
       <span class="zenith-compare-chips"></span>
       <span class="zenith-compare-msg"></span>
-      <button type="button" class="zenith-compare-expand" title="Show the graph larger (Esc to close)">⤢ Expand</button>`;
+      <button type="button" class="zenith-compare-expand" title="Show the graph larger (Esc to close)" aria-label="Show the graph larger">⤢</button>`;
     const anchor = placeholder();
     // The row clears the floats around the graph (the zoom hint, "Only rated"). Make the graph's own box a
     // block of its own first, so clearing never reaches the page's sidebar and pushes the row far down.
@@ -141,7 +141,7 @@
       document.removeEventListener("keydown", state.onKey);
     } else return;
     state.expanded = on;
-    if (button) button.textContent = on ? "✕ Close" : "⤢ Expand";
+    if (button) { button.textContent = on ? "✕" : "⤢"; button.title = on ? "Close (Esc)" : "Show the graph larger (Esc to close)"; }
     state.busy = true;
     try { if (plot.resize) plot.resize(); plot.setupGrid(); plot.draw(); } finally { state.busy = false; }
   }
@@ -176,10 +176,11 @@
   }
 
   async function add(asked) {
+    message("");
     const have = new Set([owner.toLowerCase(), ...state.handles.map((h) => h.handle.toLowerCase())]);
     const fresh = [];
     for (const h of asked) if (!have.has(h.toLowerCase())) { have.add(h.toLowerCase()); fresh.push(h); }
-    if (!fresh.length) return;
+    if (!fresh.length) { message("Already on the graph."); return; }
     const room = MAX_USERS - state.handles.length;
     if (room <= 0) { message(`Up to ${MAX_USERS} users at a time.`); return; }
     const missing = [];
