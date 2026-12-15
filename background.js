@@ -42,6 +42,15 @@ async function send(tasks) {
 chrome.action?.onClicked.addListener(() => chrome.runtime.openOptionsPage());
 
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+  // Dark mode needs the text of Codeforces' stylesheets, which are served from another address.
+  if (message?.type === "zenith-fetch-css") {
+    let url = null;
+    try { url = new URL(message.url); } catch { url = null; }
+    const allowed = url && url.protocol === "https:" && /(^|\.)codeforces\.(com|org)$/.test(url.hostname);
+    if (!allowed) { reply({ text: "" }); return false; }
+    fetch(url.href, { credentials: "omit" }).then((r) => (r.ok ? r.text() : "")).then((text) => reply({ text }), () => reply({ text: "" }));
+    return true;
+  }
   if (message?.type === "zenith-open-tracker") { chrome.tabs.create({ url: chrome.runtime.getURL("tracker/tracker.html") }); return false; }
   if (message?.type !== "zenith-send-to-editor" || !Array.isArray(message.tasks)) return false;
   send(message.tasks).then(reply, (error) => reply({ ports: [], error: String(error) }));

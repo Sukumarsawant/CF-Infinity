@@ -33,7 +33,7 @@ Next to *Friends standings* in the contest menu, CF Infinity adds **College stan
 
 ## Dark mode
 
-A ☾ button next to the language flags switches the whole site to dark, and ☀ switches it back. It works the way Dark Reader does: each colour on the page is remapped instead of the page being inverted, so light backgrounds turn dark and dark text turns light while every colour keeps its hue. Rating colours, accepted and rejected cells, the rating graph's bands and the profile charts stay recognisable, pictures are left as they are, and the Codeforces logo gets a light frame. The choice is remembered and is also on the settings page.
+A ☾ button next to the language flags switches the whole site to dark, and ☀ switches it back. It works the way Dark Reader's dynamic mode does. Every stylesheet on the page is read rule by rule, and each colour is remapped by its role: backgrounds go dark, text goes light and borders go to a middle grey, each keeping its hue. The remapped rules sit right after the originals with the same selectors, so the page lays out exactly as in light mode. Inline colours and chart colours are remapped the same way, pictures are left alone, and the Codeforces logo, formulas and the empty heatmap cells are inverted as in Dark Reader's own Codeforces fixes. The choice is remembered and is also on the settings page. To read Codeforces' stylesheets, which come from codeforces.org, CF Infinity asks for access to that address too.
 
 ## Problemset filters
 
