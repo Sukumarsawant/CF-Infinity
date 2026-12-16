@@ -1,0 +1,28 @@
+# Privacy policy: CF Infinity
+
+_Last updated: 16 December 2026_
+
+CF Infinity is a browser extension that adds tools to Codeforces. It does not collect your data. This page says what it does and doesn't do.
+
+## What stays on your device
+The extension stores these in your browser's local extension storage, on your own computer:
+- your settings and on/off switches;
+- your friends list (Codeforces handles you add) and your Sharingan handle;
+- code you write in the editor, and your templates;
+- short-lived caches of public Codeforces data (submissions, standings, ratings), so pages load faster.
+
+None of this is sent to the developer or to any third party. You can clear it at any time by removing the extension or its site data.
+
+## Who the extension talks to
+- **Codeforces** (codeforces.com and codeforces.org). It reads the pages you open and Codeforces' public API. When you press Run or Submit, your code is sent to Codeforces through your own signed-in session, exactly as if you had used Codeforces' own buttons. Codeforces' privacy policy applies to that.
+- **Your own computer.** The optional "Send to editor" feature posts problem samples to a local editor (cph or CP Editor) on localhost.
+
+The extension has no servers, no accounts, no analytics, no ads and no tracking. It does not sell or share data, and it does not use data for anything outside its purpose of improving Codeforces.
+
+## Permissions
+- `storage` and `unlimitedStorage`: to keep the local data above.
+- Access to Codeforces sites: to run its features on those pages.
+- Access to localhost: only for the optional "Send to editor" feature.
+
+## Changes and contact
+If this policy changes, the new version will be published in this repository with a new date. Questions or concerns: open an issue at https://github.com/Sukumarsawant/CF-Infinity/issues.
