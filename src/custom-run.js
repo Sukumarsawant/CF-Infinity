@@ -177,11 +177,13 @@
     form.method = "post";
     form.action = `${action}?csrf_token=${encodeURIComponent(csrf())}`;
     form.acceptCharset = "utf-8";
+    // Codeforces' own Submit form is multipart with an (empty) file field; a plain form body gets "400 Bad Request".
+    form.enctype = "multipart/form-data";
     form.hidden = true;
     for (const [k, v] of Object.entries(fields)) {
       const f = document.createElement(k === "source" ? "textarea" : "input");
       f.name = k;
-      f.value = v;
+      if (k === "sourceFile") f.type = "file"; else f.value = v;
       form.append(f);
     }
     document.body.append(form);
@@ -602,7 +604,8 @@
       try {
         if (!handle) throw Object.assign(new Error("fallback"), { fallback: true });
         showVerdict("wait", "Submitting…", "");
-        const response = await fetch(form.action, { method: "POST", credentials: "include", headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" }, body: new URLSearchParams(new FormData(form)).toString() });
+        const response = await fetch(form.action, { method: "POST", credentials: "include", body: new FormData(form) });
+        if (response.status >= 400) { showVerdict("bad", "Codeforces didn't accept it", `It replied HTTP ${response.status}. Nothing was submitted; try the Submit page.`, { href: form.action.split("?")[0], text: "Open Submit page →" }); return; }
         sentTo = response.url;
         const html = await response.text();
         const doc = new DOMParser().parseFromString(html, "text/html");
