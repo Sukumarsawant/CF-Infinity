@@ -497,3 +497,16 @@ html.zenith-dark .zenith-online-link { color: #8ab4f8; }
 .zenith-box-collapse { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; padding: 0; border: 1px solid rgba(128,128,128,0.45); border-radius: 4px; background: transparent; color: inherit; font: bold 14px/16px Arial, sans-serif; cursor: pointer; opacity: 0.6; }
 .zenith-box-collapse:hover { opacity: 1; }
 .zenith-box-folded > :not(.caption) { display: none !important; }
+
+/* ---- In-page submit verdict ---- */
+.zenith-verdict { margin-top: 10px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--zenith-border, #ccd); border-left-width: 5px; }
+.zenith-verdict-title { font-size: 1.35em; font-weight: 700; }
+.zenith-verdict-detail { margin-top: 3px; opacity: 0.85; font-size: 0.95em; }
+.zenith-verdict-link { display: inline-block; margin-top: 6px; font-size: 0.9em; }
+.zenith-verdict-ok { background: rgba(0,160,70,0.10); border-color: #12a150; color: #0a7a3a; }
+.zenith-verdict-bad { background: rgba(220,50,47,0.10); border-color: #d93b36; color: #b3261e; }
+.zenith-verdict-wait { background: rgba(120,120,140,0.10); border-color: #8a8fa3; }
+.zenith-verdict-wait .zenith-verdict-title::after { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: zenith-spin 0.8s linear infinite; vertical-align: -1px; }
+@keyframes zenith-spin { to { transform: rotate(360deg); } }
+html.zenith-dark .zenith-verdict-ok { color: #4cd48a; }
+html.zenith-dark .zenith-verdict-bad { color: #ff7b72; }

@@ -51,6 +51,7 @@ A code editor sits on every problem page and runs your code with Codeforces' own
 - **Looks:** the ⚙ button opens **Look** (CF Infinity, LeetCode or CodeChef) and **Colour theme**. A look restyles the whole editor, in light and dark, and follows the ☾ button. The colour themes are VS Code Dark+ and Light+, Monokai, Dracula, One Dark, GitHub Dark and Light, Solarized Dark and Light, Nord, Tokyo Night, Gruvbox and Night Owl.
 - **Templates:** `{ }` opens a panel where you write the starter code for each language (C++, Python, Java, Rust, Go). With *Start new problems with this template* ticked, a problem you haven't touched opens with it. **↺** puts the template back.
 - **Running:** **Run** (or Ctrl+Enter) uses your own input or a sample; **Run all samples** marks each sample *Passed* or *Wrong answer* with your output beside the expected one; **Stop** cancels; **Submit** sends the code to Codeforces after you confirm. Your code is kept per problem.
+- **Submit without leaving:** **Submit** sends your code from the page and shows the verdict right under the editor: queued, running on test N, then Accepted (with time, memory and tests passed) or the failure and the test it failed on.
 - **Honest warning:** Run and Submit use Codeforces' own servers, so they can be slow during big contests. The editor says so once, and you can close the note for good.
 
 ## Problemset: Pick problems and Sharingan

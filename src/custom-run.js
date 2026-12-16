@@ -577,12 +577,68 @@
         }
       } finally { busy(false); }
     }
-    // Submit sends the same form as Codeforces' own Submit page, so the page goes to your submissions
-    // afterwards, or back to the Submit page with Codeforces' message if something is wrong.
-    submitBtn.addEventListener("click", () => {
+    // Submit posts the same form as Codeforces' own Submit page, but from here, so the page stays put.
+    // Then it asks the API for that submission until the judge is done and shows the verdict below.
+    const VERDICTS = { OK: "Accepted", WRONG_ANSWER: "Wrong answer", TIME_LIMIT_EXCEEDED: "Time limit exceeded", MEMORY_LIMIT_EXCEEDED: "Memory limit exceeded",
+      RUNTIME_ERROR: "Runtime error", COMPILATION_ERROR: "Compilation error", IDLENESS_LIMIT_EXCEEDED: "Idleness limit exceeded", PRESENTATION_ERROR: "Presentation error",
+      CHALLENGED: "Hacked", SKIPPED: "Skipped", REJECTED: "Rejected", FAILED: "Judgement failed", PARTIAL: "Partial result", CRASHED: "Judge crashed", INPUT_PREPARATION_CRASHED: "Judge crashed" };
+    function showVerdict(kind, title, detail, link) {
+      const box = el("div", `zenith-verdict zenith-verdict-${kind}`);
+      box.append(el("div", "zenith-verdict-title", title));
+      if (detail) box.append(el("div", "zenith-verdict-detail", detail));
+      if (link) { const a = el("a", "zenith-verdict-link", link.text); a.href = link.href; box.append(a); }
+      results.replaceChildren(box);
+    }
+    let submitting = false;
+    submitBtn.addEventListener("click", async () => {
+      if (submitting) return;
       if (!code.value.trim()) { status.textContent = "Write some code first."; return; }
       if (!confirm(`Submit this code for problem ${m[3].toUpperCase()}?`)) return;
-      Z.submitForm({ source: code.value, programTypeId: lang.value }).submit();
+      submitting = true;
+      submitBtn.disabled = true;
+      const form = Z.submitForm({ source: code.value, programTypeId: lang.value });
+      const handle = Z.signedInHandle();
+      let sentTo = "";
+      try {
+        if (!handle) throw Object.assign(new Error("fallback"), { fallback: true });
+        showVerdict("wait", "Submitting…", "");
+        const response = await fetch(form.action, { method: "POST", credentials: "include", headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" }, body: new URLSearchParams(new FormData(form)).toString() });
+        sentTo = response.url;
+        const html = await response.text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const subId = (html.match(/data-submission-id="(\d+)"/) || [])[1];
+        if (!subId) {
+          // Back on the Submit page: Codeforces said no (same code twice, too soon, not registered...).
+          const said = [...doc.querySelectorAll(".error, span.error")].map((n) => n.textContent.trim()).filter(Boolean).join(" ");
+          if (said) { showVerdict("bad", "Codeforces didn't accept it", said); return; }
+          location.href = response.url;
+          return;
+        }
+        const started = Date.now();
+        for (;;) {
+          let sub = null;
+          try { sub = (await Z.cfApi("user.status", { handle, from: 1, count: 6 })).find((x) => String(x.id) === subId); } catch { /* try again */ }
+          const link = { href: `/contest/${sub?.contestId || m[2]}/submission/${subId}`, text: "View submission →" };
+          if (sub && sub.verdict && sub.verdict !== "TESTING") {
+            const name = VERDICTS[sub.verdict] || sub.verdict;
+            const ok = sub.verdict === "OK";
+            const bits = [];
+            if (!ok && sub.verdict !== "COMPILATION_ERROR") bits.push(`on test ${sub.passedTestCount + 1}`);
+            if (ok) bits.push(`all ${sub.passedTestCount} tests passed`);
+            bits.push(`${sub.timeMillis} ms`, `${Math.round(sub.memoryBytes / 1024)} KB`);
+            showVerdict(ok ? "ok" : "bad", name, bits.join(" · "), link);
+            return;
+          }
+          const n = sub ? sub.passedTestCount + 1 : 1;
+          showVerdict("wait", sub && sub.verdict === "TESTING" ? `Running on test ${n}…` : "In queue…", "Judging on Codeforces", link);
+          if (Date.now() - started > 240_000) { showVerdict("wait", "Still being judged", "It is taking long. Codeforces will finish it; check the submission page.", link); return; }
+          await new Promise((r) => setTimeout(r, 1200));
+        }
+      } catch (error) {
+        // Anything unexpected before the code was sent: do it the plain way, like before, so a submit is never lost.
+        // If it was already sent, don't send it twice: just open the submissions page.
+        if (sentTo) location.href = sentTo; else { form.submit(); return; }
+      } finally { if (sentTo || !submitting) form.remove(); submitting = false; submitBtn.disabled = false; }
     });
     runBtn.addEventListener("click", runOne);
     allBtn.addEventListener("click", runAll);
