@@ -344,6 +344,8 @@
   const base = `
 :where(html.zenith-dark), :where(html.zenith-dark) body { background-color: ${BG}; color: ${FG}; }
 html.zenith-dark { color-scheme: dark !important; }
+html.zenith-dark body { background-image: none !important; }
+tr[data-zenith-hold] { display: none !important; }
 :where(html.zenith-dark) a { color: ${mapColor("#0040ff", "fg")}; }
 :where(html.zenith-dark) :is(input, textarea, select, button) { background-color: ${BG}; color: ${FG}; border-color: ${mapColor("#4c4c4c", "border")}; }
 :where(html.zenith-dark) table { border-color: ${mapColor("#808080", "border")}; }
@@ -443,6 +445,24 @@ html.zenith-dark .zenith-theme-btn { border-color: #555; }
     });
   } catch { /* ignore */ }
 
+  // Switching restyles the whole page, which locks up a long table for a moment. The rows below the
+  // screen sit it out and come back a few per frame. (The button is at the top, so they aren't in view.)
+  const switchTo = (on) => {
+    const rows = window.scrollY > 10 ? [] : [...document.querySelectorAll("tr")].filter((tr) => !tr.querySelector("tr") && tr.getBoundingClientRect().top > window.innerHeight);
+    if (rows.length < 60) { apply(on); return; }
+    for (const tr of rows) tr.setAttribute("data-zenith-hold", "");
+    apply(on);
+    let i = 0;
+    const later = (fn) => requestAnimationFrame(() => setTimeout(fn));
+    const next = () => {
+      for (const tr of rows.slice(i, i + 25)) tr.removeAttribute("data-zenith-hold");
+      if ((i += 25) < rows.length) later(next);
+    };
+    later(next);
+    // Frames stop in a background tab; never leave rows hidden.
+    setTimeout(() => { for (const tr of rows) tr.removeAttribute("data-zenith-hold"); }, 3000);
+  };
+
   // The button goes on the same line as the language flags, right after them.
   const addButton = () => {
     if (button || document.querySelector(".zenith-theme-btn")) return;
@@ -452,7 +472,7 @@ html.zenith-dark .zenith-theme-btn { border-color: #555; }
     button.type = "button";
     button.className = "zenith-theme-btn";
     button.addEventListener("click", () => {
-      apply(!dark);
+      switchTo(!dark);
       store?.get([KEY], (saved) => store.set({ [KEY]: { ...(saved?.[KEY] || {}), darkMode: dark } }));
     });
     const flags = spot.querySelector("div");
