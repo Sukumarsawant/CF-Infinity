@@ -1,0 +1,20 @@
+name: Bug
+description: Something is broken
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: Problem
+      description: What went wrong, and on which Codeforces page?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Reference
+      description: Screenshot, screen recording, link to the page, etc. You can paste or drag images here.
+  - type: dropdown
+    attributes:
+      label: Would you like to work on it?
+      options: ["Yes", "No"]
+    validations:
+      required: true

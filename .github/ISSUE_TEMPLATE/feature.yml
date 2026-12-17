@@ -1,0 +1,22 @@
+name: Feature
+description: Suggest something new
+labels: [enhancement]
+body:
+  - type: input
+    attributes:
+      label: Feature
+      description: The feature in one line
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Explain
+      description: How should it work, and why is it useful? Screenshots or examples help.
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Would you like to work on it?
+      options: ["Yes", "No"]
+    validations:
+      required: true
