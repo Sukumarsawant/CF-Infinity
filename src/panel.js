@@ -400,6 +400,7 @@
     darkMode: false, // dark theme for Codeforces
     problemFilter: true, // division and problem-letter filters on the problemset
     sendToEditor: true, // "Send to editor" buttons on problem pages
+    cphSubmit: false, // submit solutions directly from cph (VS Code), off until you turn it on
     friendsOnline: true, // Friends online box in the right column
     hackStandings: false, // Hack standings tab in the contest menu (off until you turn it on)
     sharingan: false, // problemset box that lists only what one chosen user solved (off until you turn it on)
