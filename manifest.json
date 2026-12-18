@@ -135,6 +135,7 @@
         "src/problem-rating.js",
         "src/friends-data.js",
         "src/friends-submissions.js",
+        "src/vendor/codemirror.js",
         "src/custom-run.js",
         "src/editor.js"
       ],

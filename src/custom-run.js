@@ -29,6 +29,8 @@
   }
   const NOTE_KEY = "zenith-run-note-dismissed";
   const UI_KEY = "zenith-run-ui"; // { open, layout: "below" | "side", width }
+  const FONT_KEY = "zenith-run-font";
+  const WRAP_KEY = "zenith-run-wrap";
 
   function preText(pre) {
     const lines = pre.querySelectorAll(".test-example-line");
@@ -50,46 +52,8 @@
   };
 
 
-  // ---- Syntax colours and starter templates for the editor ----
-  const WORDS = (t) => new Set(t.split(" "));
-  const SLASH_CMT = /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/;
-  const C_STR = /"(?:\\[\s\S]|[^"\\\n])*"?|'(?:\\[^'\n]*|[^'\\\n])'/;
-  const SYN = {
-    cpp: { pre: true, cmt: SLASH_CMT, str: C_STR,
-      kw: WORDS("alignas asm auto bool break case catch char class const constexpr continue decltype default delete do double else enum explicit extern false float for friend goto if inline int long mutable namespace new noexcept nullptr operator private protected public register return short signed sizeof static struct switch template this throw true try typedef typename union unsigned using virtual void volatile while"),
-      ty: WORDS("vector string map set multiset multimap pair queue stack deque priority_queue bitset array list tuple unordered_map unordered_set cin cout cerr endl size_t int64_t uint64_t int32_t ll ull ld std") },
-    java: { cmt: SLASH_CMT, str: C_STR,
-      kw: WORDS("abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new null package private protected public return short static strictfp super switch synchronized this throw throws transient true false try void volatile while var val fun object override"),
-      ty: WORDS("String Integer Long Double Math System List ArrayList Map HashMap Set HashSet Scanner BufferedReader InputStreamReader StringTokenizer PrintWriter Arrays Collections") },
-    rust: { cmt: SLASH_CMT, str: /"(?:\\[\s\S]|[^"\\])*"?|'(?:\\[^'\n]*|[^'\\\n])'/,
-      kw: WORDS("as break const continue crate else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while async await dyn"),
-      ty: WORDS("i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64 bool char str String Vec Option Result Some None Ok Err Box HashMap HashSet BTreeMap") },
-    go: { cmt: SLASH_CMT, str: /"(?:\\[\s\S]|[^"\\\n])*"?|`[^`]*`?|'(?:\\[^'\n]*|[^'\\\n])'/,
-      kw: WORDS("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var true false nil"),
-      ty: WORDS("int int8 int16 int32 int64 uint uint8 uint16 uint32 uint64 float32 float64 string bool byte rune error fmt") },
-    py: { cmt: /#[^\n]*/, str: /[rbfRBF]{0,2}(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)/,
-      kw: WORDS("and as assert async await break class continue def del elif else except finally for from global if import in is lambda None nonlocal not or pass raise return try while with yield True False"),
-      ty: WORDS("int str float list dict set tuple bool bytes range len print input map sorted sum min max abs enumerate zip sys self") }
-  };
-  const NUMBER = /\b(?:0[xX][\da-fA-F']+|0[bB][01']+|\d[\d']*(?:\.\d*)?(?:[eE][+-]?\d+)?)[uUlLfFzZ]*/;
-  const PREPROC = /^[ \t]*#[ \t]*\w+(?:[ \t]*<[^>\n]*>)?/;
-  for (const S of Object.values(SYN)) {
-    S.re = new RegExp(`(${S.cmt.source})|(${S.str.source})|(${S.pre ? PREPROC.source : "(?!)"})|(${NUMBER.source})|([A-Za-z_]\\w*)|([\\s\\S])`, "gm");
-  }
+  // ---- Language families and starter templates for the editor ----
   const familyOf = (name = "") => /python|pypy/i.test(name) ? "py" : /java|kotlin|scala|c#|\.net|mono/i.test(name) ? "java" : /rust/i.test(name) ? "rust" : /\bgo\b|golang/i.test(name) ? "go" : "cpp";
-  const escapeHtml = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  function highlight(src, family) {
-    const S = SYN[family] || SYN.cpp;
-    let out = "";
-    S.re.lastIndex = 0;
-    let m;
-    while ((m = S.re.exec(src)) && m[0] !== "") {
-      const [t, cmt, str, pre, num, id] = m;
-      const cls = cmt ? "c" : str ? "s" : pre ? "p" : num ? "n" : id ? (S.kw.has(id) ? "k" : S.ty.has(id) ? "t" : src[S.re.lastIndex] === "(" ? "f" : "") : "";
-      out += cls ? `<span class="zh-${cls}">${escapeHtml(t)}</span>` : escapeHtml(t);
-    }
-    return out;
-  }
   const DEFAULT_TEMPLATES = {
     cpp: "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    \n    return 0;\n}\n",
     py: "import sys\ninput = sys.stdin.readline\n\ndef main():\n    pass\n\nmain()\n",
@@ -316,39 +280,33 @@
     noteClose.setAttribute("aria-label", "Dismiss");
     note.append(el("span", null, "⚠ Run and Submit use Codeforces' own servers, so they can be slow when Codeforces is busy."), noteClose);
     noteClose.addEventListener("click", () => { note.remove(); Z.saveStore(NOTE_KEY, true); });
-    // The editor: a line-number gutter, and the code drawn with colours under a transparent textarea.
-    const code = el("textarea", "zenith-run-code");
-    code.spellcheck = false;
-    code.wrap = "off";
-    code.setAttribute("autocomplete", "off");
-    code.setAttribute("autocapitalize", "off");
-    code.setAttribute("autocorrect", "off");
-    for (const a of ["data-gramm", "data-gramm_editor", "data-enable-grammarly"]) code.setAttribute(a, "false"); // keep Grammarly out of the code box
-    code.placeholder = "Write or paste your code here";
-    const hl = el("pre", "zenith-ed-hl");
-    hl.setAttribute("aria-hidden", "true");
-    const gutter = el("pre", "zenith-ed-gut");
-    gutter.setAttribute("aria-hidden", "true");
-    const stack = el("div", "zenith-ed-stack");
-    stack.append(hl, code);
+    // The editor itself is CodeMirror (src/vendor/codemirror.js), with the text size kept between visits.
     const editor = el("div", "zenith-ed");
-    editor.append(gutter, stack);
-    let family = "cpp", lineCount = 0, frame = 0;
-    const sync = () => { hl.scrollTop = gutter.scrollTop = code.scrollTop; hl.scrollLeft = code.scrollLeft; };
-    const paint = () => {
-      frame = 0;
-      hl.innerHTML = `${highlight(code.value, family)}\n`;
-      const n = code.value.split("\n").length;
-      if (n !== lineCount) {
-        lineCount = n;
-        gutter.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n");
-        gutter.style.width = `${String(n).length + 2.2}ch`;
-      }
-      sync();
+    let runNow = () => {};
+    let fontSize = Number(await Z.loadStore(FONT_KEY)) || 13;
+    const setFont = (size) => {
+      fontSize = Math.min(28, Math.max(10, size));
+      editor.style.setProperty("--ed-size", `${fontSize}px`);
+      sizeLabel.textContent = `${fontSize}px`;
     };
-    const refresh = () => { if (!frame) frame = requestAnimationFrame(paint); };
-    code.addEventListener("scroll", sync);
-    code.addEventListener("input", refresh);
+    const zoom = (step) => { setFont(step ? fontSize + step : 13); Z.saveStore(FONT_KEY, fontSize); code.setSize(fontSize); };
+    const code = ZenithCM.create({ parent: editor, hint: "Write or paste your code here", onRun: () => runNow(), onZoom: zoom });
+    const sizeLabel = el("span", "zenith-ed-size");
+    const smaller = iconBtn("A−", "Smaller text (Ctrl −, or Ctrl + mouse wheel)");
+    const bigger = iconBtn("A+", "Bigger text (Ctrl +, or Ctrl + mouse wheel)");
+    smaller.addEventListener("click", () => zoom(-1));
+    bigger.addEventListener("click", () => zoom(1));
+    spacer.before(smaller, sizeLabel, bigger);
+    setFont(fontSize);
+    code.setSize(fontSize);
+    const wrapBox = el("input");
+    wrapBox.type = "checkbox";
+    wrapBox.checked = !!(await Z.loadStore(WRAP_KEY));
+    code.setWrap(wrapBox.checked);
+    wrapBox.addEventListener("change", () => { code.setWrap(wrapBox.checked); Z.saveStore(WRAP_KEY, wrapBox.checked); });
+    setPanel.append(setRow("Wrap long lines", wrapBox),
+      el("div", "zenith-run-note-text", "Shortcuts: Ctrl+/ comment, Alt+↑↓ move line, Shift+Alt+↑↓ copy line, Ctrl+D next match, Ctrl+Shift+K delete line, Ctrl+F find, Ctrl+Space suggestions."));
+    if (root !== mine) return;
 
     const ioRow = el("div", "zenith-run-io");
     const inCol = el("div"), outCol = el("div");
@@ -437,7 +395,6 @@
 
     const codes = (await Z.loadStore(CODE_KEY)) || {};
     code.value = codes[problemKey]?.source || "";
-    refresh();
     let saveTimer = null;
     code.addEventListener("input", () => {
       clearTimeout(saveTimer);
@@ -450,15 +407,7 @@
         Z.saveStore(CODE_KEY, all);
       }, 400);
     });
-    code.addEventListener("keydown", (event) => {
-      if (event.key === "Tab" && !event.shiftKey) {
-        event.preventDefault();
-        const { selectionStart: s, selectionEnd: e } = code;
-        code.value = code.value.slice(0, s) + "    " + code.value.slice(e);
-        code.selectionStart = code.selectionEnd = s + 4;
-        code.dispatchEvent(new Event("input"));
-      } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); runOne(); }
-    });
+    runNow = () => { if (!runBtn.disabled) runOne(); };
 
     const list = await languages();
     if (root !== mine) return;
@@ -478,18 +427,16 @@
       tplAuto.checked = tpl.auto;
     };
     // A new problem (no code saved yet) starts from the template; it is only saved once you type.
-    const useTemplate = () => { code.value = lastTemplate = templateFor(lang.value); refresh(); };
-    family = familyOf(langName());
+    const useTemplate = () => { code.value = lastTemplate = templateFor(lang.value); };
+    code.setFamily(familyOf(langName()));
     if (!code.value.trim() && tpl.auto) useTemplate();
     showTemplate();
-    refresh();
     lang.addEventListener("change", () => {
       Z.saveStore(LANG_KEY, lang.value);
-      family = familyOf(langName());
+      code.setFamily(familyOf(langName()));
       // Swap the template along with the language, but never over code you wrote.
       if (tpl.auto && (!code.value.trim() || code.value === lastTemplate)) useTemplate();
       showTemplate();
-      refresh();
     });
     tplBtn.addEventListener("click", () => { tplPanel.hidden = !tplPanel.hidden; tplBtn.classList.toggle("zenith-on", !tplPanel.hidden); tplMsg.textContent = ""; });
     tplSave.addEventListener("click", () => {

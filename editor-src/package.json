@@ -1,0 +1,20 @@
+{
+  "name": "cf-infinity-editor",
+  "private": true,
+  "scripts": {
+    "build": "esbuild codemirror.js --bundle --minify --format=iife --global-name=ZenithCM --outfile=../src/vendor/codemirror.js --legal-comments=none"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6",
+    "@codemirror/commands": "^6",
+    "@codemirror/lang-cpp": "^6",
+    "@codemirror/lang-java": "^6",
+    "@codemirror/lang-python": "^6",
+    "@codemirror/language": "^6",
+    "@codemirror/state": "^6",
+    "@codemirror/view": "^6",
+    "@lezer/highlight": "^1",
+    "codemirror": "^6",
+    "esbuild": "^0.28.2"
+  }
+}

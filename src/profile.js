@@ -125,7 +125,7 @@
       const k = key(s.problem);
       if (s.verdict === "OK") {
         if (!solved.has(k)) {
-          solved.set(k, s.problem);
+          solved.set(k, { ...s.problem, solvedAt: s.creationTimeSeconds });
           const day = dayKey(new Date(s.creationTimeSeconds * 1000));
           const d = days.get(day) || { n: 0, hardest: 0 };
           d.n++;
@@ -270,23 +270,65 @@
       s.append(svg("line", { x1: x, x2: x, y1: padT, y2: padT + plotH + 6, class: "zenith-grid" }));
       const h = (n / top) * plotH;
       const rect = svg("rect", { x: x + slot * 0.14, y: padT + plotH - h, width: slot * 0.72, height: Math.max(h, n ? 1 : 0), fill: barColor(r), stroke: "#333", "stroke-width": 1, class: "zenith-bar" });
-      tipOn(rect, barColor(r), `${r}: ${n}`);
+      const here = problems.filter((p) => p.rating === r).sort((a, b) => b.solvedAt - a.solvedAt);
+      const recent = here.slice(0, 5).map((p) => `${p.contestId ?? ""}${p.index} ${p.name}`);
+      tipOn(rect, barColor(r), `${r}: ${n}`, n ? [...recent, n > recent.length ? `… click for all ${n}` : "click for links"] : []);
+      if (n) {
+        rect.setAttribute("tabindex", "0");
+        rect.setAttribute("role", "button");
+        rect.setAttribute("aria-label", `${n} solved at ${r}, show them`);
+        const open = () => showSolved(r, here);
+        rect.addEventListener("click", open);
+        rect.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+      }
       s.append(rect);
       s.append(svg("text", { x: x + slot / 2, y: H - 10, "text-anchor": "middle", class: "zenith-axis-l" }, String(r)));
     });
     const wrap = el("div");
-    wrap.append(s);
+    // The list under the chart: every problem of the clicked rating; click the bar again to close it.
+    const panel = el("div", "zenith-solved-list");
+    panel.hidden = true;
+    let openRating = null;
+    function showSolved(rating, list) {
+      openRating = openRating === rating ? null : rating;
+      panel.hidden = openRating == null;
+      if (panel.hidden) return;
+      const head = el("div", "zenith-solved-head");
+      const search = el("input");
+      search.type = "search";
+      search.placeholder = "Search by name or number";
+      const close = el("button", "zenith-solved-x", "×");
+      close.type = "button";
+      close.title = "Close";
+      close.addEventListener("click", () => showSolved(rating, list));
+      head.append(el("b", null, `${list.length} solved at ${rating}`), search, close);
+      const items = el("div", "zenith-solved-items");
+      for (const p of list) {
+        const row = el("div", "zenith-solved-item");
+        const a = el("a", null, `${p.contestId ?? ""}${p.index} · ${p.name}`);
+        if (p.contestId != null) a.href = p.contestId >= 100000 ? `/gym/${p.contestId}/problem/${p.index}` : `/problemset/problem/${p.contestId}/${p.index}`;
+        const d = new Date(p.solvedAt * 1000);
+        row.append(a, el("span", "zenith-muted", `${d.toLocaleString("en", { month: "short" })} ${d.getDate()}, ${d.getFullYear()}`));
+        items.append(row);
+      }
+      search.addEventListener("input", () => {
+        const q = search.value.trim().toLowerCase();
+        for (const row of items.children) row.hidden = !row.firstChild.textContent.toLowerCase().includes(q);
+      });
+      panel.replaceChildren(head, items);
+    }
+    wrap.append(s, panel);
     if (unrated) wrap.append(el("div", "zenith-muted small", `${unrated} solved problem${unrated === 1 ? " has" : "s have"} no rating yet.`));
     return wrap;
   }
 
   // Hover tooltip in the style of the reference charts: dark box, colour square, "label: count".
   let tipEl = null;
-  function tipOn(node, colour, text) {
+  function tipOn(node, colour, text, lines = []) {
     node.addEventListener("mousemove", (event) => {
       if (!tipEl) { tipEl = el("div", "zenith-chart-tip"); document.body.append(tipEl); }
       const sw = el("i"); sw.style.background = colour;
-      tipEl.replaceChildren(sw, document.createTextNode(text));
+      tipEl.replaceChildren(sw, document.createTextNode(text), ...lines.map((line) => el("div", "zenith-tip-line", line)));
       tipEl.hidden = false;
       tipEl.style.left = `${event.pageX + 14}px`;
       tipEl.style.top = `${event.pageY - 16}px`;

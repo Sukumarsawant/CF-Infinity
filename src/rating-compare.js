@@ -14,6 +14,13 @@
   const STORE_KEY = "zenith-compare-handles";
   const COLORS = ["#1f77b4", "#d62728", "#9467bd", "#17becf", "#8c564b", "#e377c2", "#2ca02c", "#ff7f0e"];
   const MAX_USERS = 8;
+  const NO_SELF_KEY = "zenith-compare-no-self";
+  // You, on someone else's profile: added to their graph by itself unless you removed yourself once.
+  const signedIn = () => {
+    const link = document.querySelector('#header a[href^="/profile/"], .lang-chooser a[href^="/profile/"]');
+    return link ? decodeURIComponent(link.getAttribute("href").split("/profile/")[1] || "") : "";
+  };
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
   const RANKS = [
     [3000, "legendary grandmaster"], [2600, "international grandmaster"], [2400, "grandmaster"],
@@ -24,7 +31,8 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   const state = {
-    handles: [], // [{ handle, color }]
+    handles: [], // [{ handle, color }] as saved; may hold this profile's owner, who is not drawn twice
+    self: null, // { handle, color } for you, when added by itself
     history: new Map(), // lower-case handle -> [{ t, rating, delta, rank, contest, contestId }]
     baseCount: null, // how many series the official graph had
     baseYaxis: null, // the official graph's own y range
@@ -38,6 +46,12 @@
     const el = placeholder();
     return $ && el ? $(el).data("plot") : null;
   };
+
+  // What this graph compares: the saved list without the profile's owner, plus you.
+  function shown() {
+    const list = state.handles.filter((h) => !same(h.handle, owner));
+    return state.self && !list.some((h) => same(h.handle, state.self.handle)) ? [state.self, ...list] : list;
+  }
 
   function enabled() { return document.documentElement.dataset.zenithCompare === "on"; }
 
@@ -58,10 +72,10 @@
     if (!box) return;
     setExpanded(false);
     box.remove();
-    const saved = state.handles;
-    state.handles = [];
+    const saved = state.handles, self = state.self;
+    state.handles = []; state.self = null;
     try { redraw(); } catch { /* the graph may already be gone */ }
-    state.handles = saved;
+    state.handles = saved; state.self = self;
     document.querySelectorAll(".zenith-compare-tip").forEach((t) => { t.hidden = true; });
   }
 
@@ -69,9 +83,13 @@
     buildUi();
     if (!state.hooked) { wrapPlot(); unhookTooltips(); state.hooked = true; }
     try { state.handles = (JSON.parse(localStorage.getItem(STORE_KEY) || "[]") || []).filter((h) => h && h.handle); } catch { state.handles = []; }
-    state.handles = state.handles.filter((h) => h.handle.toLowerCase() !== owner.toLowerCase()).slice(0, MAX_USERS);
+    state.handles = state.handles.slice(0, MAX_USERS);
+    const me = signedIn();
+    let noSelf = false;
+    try { noSelf = !!localStorage.getItem(NO_SELF_KEY); } catch { /* ignore */ }
+    state.self = me && !same(me, owner) && !noSelf ? { handle: me, color: nextColor() } : null;
     renderChips();
-    if (state.handles.length) refresh();
+    if (shown().length) refresh();
   }
 
   // ---- UI: one input row above the graph and a chip per compared user.
@@ -105,7 +123,9 @@
     box.querySelector(".zenith-compare-chips").addEventListener("click", (event) => {
       const button = event.target.closest("button[data-remove]");
       if (!button) return;
-      state.handles = state.handles.filter((h) => h.handle !== button.dataset.remove);
+      const gone = button.dataset.remove;
+      if (same(gone, signedIn())) { state.self = null; try { localStorage.setItem(NO_SELF_KEY, "1"); } catch { /* ignore */ } }
+      state.handles = state.handles.filter((h) => h.handle !== gone);
       save();
       renderChips();
       redraw();
@@ -170,18 +190,19 @@
   function renderChips() {
     const holder = document.querySelector("#zenith-compare .zenith-compare-chips");
     if (!holder) return;
-    holder.innerHTML = state.handles.map((h) => `<span class="zenith-compare-chip" style="border-color:${h.color}">`
+    holder.innerHTML = shown().map((h) => `<span class="zenith-compare-chip" style="border-color:${h.color}">`
       + `<i style="background:${h.color}"></i><a href="/profile/${encodeURIComponent(h.handle)}">${esc(h.handle)}</a>`
       + `<button type="button" data-remove="${esc(h.handle)}" title="Remove ${esc(h.handle)}">×</button></span>`).join("");
   }
 
   async function add(asked) {
     message("");
-    const have = new Set([owner.toLowerCase(), ...state.handles.map((h) => h.handle.toLowerCase())]);
+    if (asked.some((h) => same(h, signedIn()))) { try { localStorage.removeItem(NO_SELF_KEY); } catch { /* ignore */ } }
+    const have = new Set([owner.toLowerCase(), ...shown().map((h) => h.handle.toLowerCase())]);
     const fresh = [];
     for (const h of asked) if (!have.has(h.toLowerCase())) { have.add(h.toLowerCase()); fresh.push(h); }
     if (!fresh.length) { message("Already on the graph."); return; }
-    const room = MAX_USERS - state.handles.length;
+    const room = MAX_USERS - shown().length;
     if (room <= 0) { message(`Up to ${MAX_USERS} users at a time.`); return; }
     const missing = [];
     for (const handle of fresh.slice(0, room)) {
@@ -234,13 +255,10 @@
   async function refresh() {
     message("Loading…");
     const failed = [];
-    for (const h of [...state.handles]) {
-      try { await history(h.handle); } catch (error) {
-        failed.push(h.handle);
-        state.handles = state.handles.filter((x) => x !== h);
-      }
+    // A handle that can't be read now (busy API, no connection) stays on your list for next time.
+    for (const h of shown()) {
+      try { await history(h.handle); } catch { failed.push(h.handle); }
     }
-    save();
     renderChips();
     redraw();
     message(failed.length ? `Couldn't load ${failed.join(", ")}.` : "");
@@ -255,7 +273,7 @@
     const plot = plotOf();
     if (!plot) return;
     const base = officialSeries(plot);
-    const extra = state.handles.map((h) => {
+    const extra = shown().filter((h) => state.history.has(h.handle.toLowerCase())).map((h) => {
       const rows = state.history.get(h.handle.toLowerCase()) || [];
       return {
         label: h.handle,
@@ -291,6 +309,7 @@
     if (!state.baseYaxis) {
       state.baseYaxis = { min: yo.min, max: yo.max, panRange: yo.panRange ? [...yo.panRange] : null };
       state.baseXaxis = { min: xo.min, max: xo.max, panRange: xo.panRange ? [...xo.panRange] : null };
+      state.baseTicks = Array.isArray(yo.ticks) ? [...yo.ticks] : null;
     }
     const ys = [];
     const xs = [];
@@ -304,6 +323,7 @@
     if (!extra.length || !ys.length) {
       yo.min = by.min; yo.max = by.max; if (by.panRange) yo.panRange = [...by.panRange];
       xo.min = bx.min; xo.max = bx.max; if (bx.panRange) xo.panRange = [...bx.panRange];
+      if (state.baseTicks) yo.ticks = [...state.baseTicks];
       return;
     }
     const lo = Math.min(...ys);
@@ -311,6 +331,11 @@
     const yMin = Math.min(by.min ?? lo, Math.floor((lo - 100) / 100) * 100);
     const yMax = Math.max(by.max ?? hi, Math.ceil((hi + 100) / 100) * 100);
     yo.min = yMin; yo.max = yMax;
+    // A compared line can be far from the owner's: label the whole range, and drop 2300, which sits on 2400.
+    if (state.baseTicks) {
+      yo.ticks = [...new Set([0, 400, 800, ...state.baseTicks, 3500, 4000])]
+        .filter((v) => v !== 2300 && v >= yMin && v <= yMax).sort((a, b) => a - b);
+    }
     if (by.panRange) yo.panRange = [Math.min(by.panRange[0], yMin), Math.max(by.panRange[1], yMax)];
     const day = 86400000;
     const xMin = Math.min(...xs) - 30 * day;
@@ -332,7 +357,7 @@
       if (el === placeholder() && !state.busy && enabled()) {
         state.baseCount = null;
         state.baseYaxis = null;
-        setTimeout(() => { if (state.handles.length) redraw(); }, 0);
+        setTimeout(() => { if (shown().length) redraw(); }, 0);
       }
       return plot;
     };

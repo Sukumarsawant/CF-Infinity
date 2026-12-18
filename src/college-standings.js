@@ -12,7 +12,8 @@
   const onStandingsPage = /^\/contest\/\d+\/standings\/?$/.test(location.pathname) && !!Z.onStandings;
   const MODES = {
     college: { hash: "#college", tab: "College standings", field: "org", none: "Your Codeforces profile has no organization. Set one in your profile settings to see college standings.", empty: "Nobody from your college is in these standings yet." },
-    country: { hash: "#country", tab: "Country standings", field: "country", none: "Your Codeforces profile has no country. Set one in your profile settings to see country standings.", empty: "Nobody from your country is in these standings yet." }
+    country: { hash: "#country", tab: "Country standings", field: "country", none: "Your Codeforces profile has no country. Set one in your profile settings to see country standings.", empty: "Nobody from your country is in these standings yet." },
+    city: { hash: "#city", tab: "City standings", field: "city", none: "Your Codeforces profile has no city. Set one in your profile settings to see city standings.", empty: "Nobody from your city is in these standings yet." }
   };
   const HASH = MODES.college.hash;
   const mode = () => Object.values(MODES).find((m) => m.hash === location.hash) || null;
@@ -22,8 +23,8 @@
   let settings = Z.SETTINGS_DEFAULTS;
   let profile = null; // { org, orgId, country } from your own profile page
   let profileError = "";
-  let countrySet = null; // lower-case handles of your country's rated users
-  let countryError = "";
+  const areaSets = {}; // "country" / "city" -> lower-case handles of the rated users there
+  const areaErrors = {};
   let myRow = undefined; // your own row when you aren't in the official standings; null if you didn't take part
   const holder = el("div", "zenith-college");
   const status = el("div", "zenith-college-status");
@@ -39,12 +40,15 @@
   function addTab() {
     if (!inStandings) return;
     const menu = document.querySelector(".second-level-menu-list");
-    if (!menu || menu.querySelector(".zenith-college-tab")) return;
+    if (!menu) return;
     const items = [...menu.children].filter((li) => !li.classList.contains("backLava"));
     const standings = items.find((li) => /\/standings\/?$/.test(li.querySelector("a")?.getAttribute("href") || ""));
     let after = items.find((li) => /\/standings\/friends/.test(li.querySelector("a")?.getAttribute("href") || "")) || standings;
     if (!after) return;
     for (const [key, m] of Object.entries(MODES)) {
+      const have = menu.querySelector(`.zenith-${key}-tab`);
+      if (have) { after = have; continue; }
+      if (key === "city" && !profile?.city) continue; // only for profiles that name a city
       const li = document.createElement("li");
       li.className = `zenith-college-tab zenith-${key}-tab`;
       const a = document.createElement("a");
@@ -70,14 +74,15 @@
       // so it's moved onto these by hand.
       li.addEventListener("mouseenter", () => moveLava(li));
     }
-    menu.addEventListener("mouseleave", () => setTimeout(() => { const on = menu.querySelector(".zenith-college-tab.current"); if (on) moveLava(on); }, 600));
-    if (standings) standings.querySelector("a").addEventListener("click", (event) => {
+    if (!menu.dataset.zenithLava) menu.addEventListener("mouseleave", () => setTimeout(() => { const on = menu.querySelector(".zenith-college-tab.current"); if (on) moveLava(on); }, 600));
+    if (standings && !menu.dataset.zenithLava) standings.querySelector("a").addEventListener("click", (event) => {
       if (mode() && /\/standings\/?$/.test(location.pathname)) {
         event.preventDefault();
         history.pushState(null, "", location.pathname + location.search);
         render();
       }
     });
+    menu.dataset.zenithLava = "1"; // the two listeners above are added once
   }
 
   function moveLava(li) {
@@ -197,17 +202,20 @@
   const loadProfile = () => (profileP ||= readProfile().catch((e) => { profileP = null; throw e; }));
   async function readProfile() {
     const handle = me();
-    const key = "zenith-my-profile";
+    const key = "zenith-my-profile-v2"; // v2: older copies may hold the city as the country
     const cached = await Z.loadStore(key);
     if (cached && cached.owner === handle && Date.now() - cached.at < 7 * 24 * 3600_000) return cached;
     const doc = new DOMParser().parseFromString(await (await fetch(`/profile/${encodeURIComponent(handle)}`, { credentials: "include" })).text(), "text/html");
     const orgLink = doc.querySelector('.main-info a[href*="/ratings/organization/"], a[href*="/ratings/organization/"]');
-    const countryLink = doc.querySelector('.main-info a[href*="/ratings/country/"], a[href*="/ratings/country/"]');
+    // The city link comes first and also lives under /ratings/country/, so it is told apart by /city/.
+    const countryLink = doc.querySelector('.main-info a[href*="/ratings/country/"]:not([href*="/city/"])');
+    const cityLink = doc.querySelector('.main-info a[href*="/city/"]');
     const out = {
       owner: handle, at: Date.now(),
       org: orgLink?.textContent.trim() || "",
       orgId: (orgLink?.getAttribute("href").match(/organization\/(\d+)/) || [])[1] || "",
-      country: countryLink?.textContent.trim() || ""
+      country: countryLink?.textContent.trim() || "",
+      city: cityLink?.textContent.trim() || ""
     };
     Z.saveStore(key, out);
     return out;
@@ -233,17 +241,28 @@
     return list;
   }
 
-  // Rated users of your country, from one rated-list download kept for a week (the list hardly changes
-  // from one contest to the next), so country standings open at once after the first time.
-  async function countryHandles(country) {
-    const key = `zenith-country-${lc(country)}`;
+  // Rated users of your country (and city, if given), from one rated-list download kept for a week (the
+  // list hardly changes from one contest to the next), so these standings open at once after the first time.
+  const areaKey = (country, city) => (city ? `zenith-city-${lc(country)}-${lc(city)}` : `zenith-country-${lc(country)}`);
+  async function areaHandles(country, city) {
+    const key = areaKey(country, city);
     const cached = await Z.loadStore(key);
     if (cached && Date.now() - cached.at < 7 * 24 * 3600_000 && Array.isArray(cached.handles)) return new Set(cached.handles);
-    const want = lc(country);
     const users = await Z.cfApi("user.ratedList", { activeOnly: "false" });
-    const handles = users.filter((u) => lc(u.country || "") === want).map((u) => lc(u.handle));
+    const handles = users.filter((u) => lc(u.country || "") === lc(country) && (!city || lc(u.city || "") === lc(city))).map((u) => lc(u.handle));
     Z.saveStore(key, { at: Date.now(), handles });
     return new Set(handles);
+  }
+
+  // "Refresh": read your profile and the rated list again, for when either has changed.
+  async function refresh() {
+    if (profile) for (const city of ["", profile.city]) Z.saveStore(areaKey(profile.country, city), null);
+    Z.saveStore("zenith-my-profile-v2", null);
+    for (const k of Object.keys(areaSets)) delete areaSets[k];
+    for (const k of Object.keys(areaErrors)) delete areaErrors[k];
+    areaStarted.clear();
+    profile = null; profileP = null; profileError = ""; started = false;
+    render();
   }
 
   let started = false;
@@ -255,13 +274,13 @@
     } catch (error) { profileError = error.message; render(); return; }
     render();
   }
-  let countryStarted = false;
-  async function loadCountry() {
-    if (countryStarted || !profile?.country) return;
-    countryStarted = true;
+  const areaStarted = new Set();
+  async function loadArea(key) {
+    if (areaStarted.has(key) || !profile?.[key]) return;
+    areaStarted.add(key);
     try {
-      countrySet = await countryHandles(profile.country);
-    } catch (error) { countryError = error.message; }
+      areaSets[key] = await areaHandles(profile.country, key === "city" ? profile.city : "");
+    } catch (error) { areaErrors[key] = error.message; }
     render();
   }
 
@@ -306,9 +325,10 @@
     const mine = lc(me());
     let rows;
     let problems;
-    if (!state?.standings || !countrySet) return null;
+    const set = areaSets[m.field];
+    if (!state?.standings || !set) return null;
     problems = state.standings.problems;
-    rows = state.standings.rows.filter((row) => row.party.members.some((x) => lc(x.handle) === mine || countrySet.has(lc(x.handle))));
+    rows = state.standings.rows.filter((row) => row.party.members.some((x) => lc(x.handle) === mine || set.has(lc(x.handle))));
     if (myRow && !rows.some((r) => r.party.members.some((x) => lc(x.handle) === mine))) {
       // Where you'd be: after everyone who solved more, or as many with less penalty.
       const at = rows.findIndex((r) => r.points < myRow.points || (r.points === myRow.points && (r.penalty || 0) > (myRow.penalty || 0)));
@@ -333,22 +353,29 @@
     loadMyRow();
     if (profileError) return show(note(`Couldn't read your profile: ${profileError}`));
     if (!profile) return show(note("Loading…"));
-    const name = m === MODES.college ? profile.org : profile.country;
-    if (!name) return show(note(m.none));
+    const name = profile[m.field];
+    if (!name) return show(note(m.none), refreshButton());
     if (m === MODES.college) {
       if (collegeNote) return show(note(collegeNote));
       if (!profile.orgId) return show(note(m.none));
       openCollege();
       return show(note("Opening your college standings…"));
     }
-    loadCountry();
-    if (countryError) return show(note(`Couldn't load your country's rated users: ${countryError}`));
-    if (!countrySet) return show(note(`Loading the rated users of ${profile.country}. This download happens once a week…`));
+    loadArea(m.field);
+    if (areaErrors[m.field]) return show(note(`Couldn't load the rated users of ${name}: ${areaErrors[m.field]}`), refreshButton());
+    if (!areaSets[m.field]) return show(note(`Loading the rated users of ${name}. This download happens once a week…`));
     const data = rowsFor(m);
     if (!data) return show(note(`Loading ${m.tab.toLowerCase()}…`));
-    show(frame(name, data.rows.length, table(data.rows, data.problems, m)), status);
+    show(frame(name, data.rows.length, table(data.rows, data.problems, m)), refreshButton(), status);
   }
 
+  function refreshButton() {
+    const b = el("button", "zenith-college-refresh", "⟳ Refresh country and city");
+    b.type = "button";
+    b.title = "Read your profile and the rated list again";
+    b.addEventListener("click", refresh);
+    return b;
+  }
   const note = (text) => el("div", "zenith-college-note", text);
   const show = (...nodes) => holder.replaceChildren(...nodes);
 
@@ -469,6 +496,7 @@
     Z.onSettingsChange((s) => { settings = s; render(); });
     addTab();
     render();
+    if (me()) loadData();
     Z.onStandings((s) => { state = s; render(); });
   })();
 })();

@@ -56,10 +56,12 @@
     let min = 0; let max = Infinity;
     const tags = [];
     for (const t of parts) {
-      const r = t.match(/^(\d+)-(\d+)$/);
-      if (r) { min = +r[1]; max = +r[2]; } else tags.push(t.toLowerCase());
+      // One side may be left empty: "1200-" or "-1500".
+      const r = t.match(/^(\d*)-(\d*)$/);
+      if (r) { min = +r[1] || 0; max = +r[2] || Infinity; } else tags.push(t.toLowerCase());
     }
-    return { tags, min, max };
+    const any = tags.includes("combine-tags-by-or");
+    return { tags: tags.filter((t) => t !== "combine-tags-by-or"), any, min, max };
   }
 
   let solvedCache = null;
@@ -204,7 +206,7 @@
       if (settings.problemFilter && pick.div && (divs[p.contestId] || "other") !== pick.div) return false;
       if (settings.problemFilter && pick.letters.length && !pick.letters.includes(letterOf(p.index))) return false;
       if ((pick.hideSolved || cfHidesSolved()) && me.solved.has(key)) return false;
-      if (f.tags.length && !f.tags.every((t) => p.tags.includes(t))) return false;
+      if (f.tags.length && !f.tags[f.any ? "some" : "every"]((t) => p.tags.includes(t))) return false;
       if ((f.min || f.max !== Infinity) && !(p.rating >= f.min && p.rating <= f.max)) return false;
       return true;
     });
@@ -495,6 +497,26 @@
     shown = PAGE;
     run();
   }, true);
+
+  // While Sharingan is on, Codeforces' own "Filter Problems" Apply would reload the page. It filters the
+  // list in place instead, and the address still changes, so reloading or sharing it gives the same view.
+  function applyInPlace(e) {
+    const form = e.target.closest?.("form");
+    if (!shOn() || !form?.querySelector('[name="minDifficulty"]')) return;
+    if (e.type === "click" && !e.target.closest('input[type="submit"], button[type="submit"]')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const value = (n) => form.querySelector(`[name="${n}"]`)?.value.trim() || "";
+    const min = value("minDifficulty"), max = value("maxDifficulty");
+    const chosen = [...(form.closest(".roundbox") || form).querySelectorAll('[class*="tagBoxItem"][data-name]')].map((x) => x.dataset.name).filter(Boolean);
+    const tags = [...new Set(chosen), ...(min || max ? [`${min}-${max}`] : [])];
+    history.pushState(null, "", tags.length ? `/problemset?tags=${encodeURIComponent(tags.join(","))}` : "/problemset");
+    shown = PAGE;
+    run();
+  }
+  document.addEventListener("click", applyInPlace, true);
+  document.addEventListener("submit", applyInPlace, true);
+  window.addEventListener("popstate", () => { if (active()) run(); });
 
   async function start() {
     if (!table()) return;
