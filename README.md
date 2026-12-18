@@ -11,6 +11,12 @@ https://github.com/user-attachments/assets/30bbe6a4-776c-48e3-873f-fffc008b1676
 </p>
 
 <p align="center">
+  <a href="https://chromewebstore.google.com/detail/hohcbbjpibjnndmmmibbgaooghbdceih"><img src="https://img.shields.io/badge/Chrome_Web_Store-Install-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Install from the Chrome Web Store"></a>
+  <a href="https://addons.mozilla.org/en-US/firefox/addon/cf-infinity/"><img src="https://img.shields.io/badge/Firefox_Add--ons-Install-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Install from Firefox Add-ons"></a>
+  <a href="https://buymeacoffee.com/sukumarsawant"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-Support-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/Sukumarsawant/CF-Infinity/releases/tag/v0"><b>Download</b></a> ·
   <a href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?template=feature.yml&title=Feature+request%3A+">Request a feature</a> ·
   <a href="https://github.com/Sukumarsawant/CF-Infinity/issues">Report a problem</a>
@@ -134,7 +140,14 @@ Every feature has a switch, grouped by where it appears, with a search box and a
 
 ## Install
 
-Download `cf-infinity-v0.zip` (Chrome and Edge) from the [release page](https://github.com/Sukumarsawant/CF-Infinity/releases/tag/v0) and unzip it. Then:
+Install it from a store:
+
+- **Chrome:** [Chrome Web Store](https://chromewebstore.google.com/detail/hohcbbjpibjnndmmmibbgaooghbdceih)
+- **Firefox:** [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/cf-infinity/)
+
+The store versions can be a little behind this repository while a new version is in review.
+
+Or load it by hand: download `cf-infinity-v0.zip` (Chrome and Edge) from the [release page](https://github.com/Sukumarsawant/CF-Infinity/releases/tag/v0) and unzip it. Then:
 
 1. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 2. Choose **Load unpacked** and select the unzipped folder (the one with `manifest.json`).
