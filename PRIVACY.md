@@ -15,14 +15,15 @@ None of this is sent to the developer or to any third party. You can clear it at
 
 ## Who the extension talks to
 - **Codeforces** (codeforces.com and codeforces.org). It reads the pages you open and Codeforces' public API. When you press Run or Submit, your code is sent to Codeforces through your own signed-in session, exactly as if you had used Codeforces' own buttons. Codeforces' privacy policy applies to that.
-- **Your own computer.** The optional "Send to editor" feature posts problem samples to a local editor (cph or CP Editor) on localhost.
+- **Your own computer.** The optional "Send to editor" and "Submit from editor" features communicate only with a local editor (cph or CP Editor) on localhost.
 
 The extension has no servers, no accounts, no analytics, no ads and no tracking. It does not sell or share data, and it does not use data for anything outside its purpose of improving Codeforces.
 
 ## Permissions
 - `storage` and `unlimitedStorage`: to keep the local data above.
+- `offscreen`: on Chromium, to poll a local editor (cph) on localhost in the background for "Submit from editor".
 - Access to Codeforces sites: to run its features on those pages.
-- Access to localhost: only for the optional "Send to editor" feature.
+- Access to localhost: only for the optional "Send to editor" and "Submit from editor" features.
 
 ## Changes and contact
 If this policy changes, the new version will be published in this repository with a new date. Questions or concerns: open an issue at https://github.com/Sukumarsawant/CF-Infinity/issues.

@@ -4,7 +4,7 @@ const KEY = "zenith-settings";
 const DEFAULTS = {
   liveGraph: true, standingsPerf: true, standingsDelta: true, standingsRank: true,
   collegeStandings: true, profileAnalytics: false, ratingCompare: true, solveStreak: true, problemHelper: true, hideTags: true,
-  problemRating: true, showTimer: false, timerAutoStart: true, darkMode: false, problemFilter: true, friendsSubmissions: true, customRun: true, sendToEditor: true,
+  problemRating: true, showTimer: false, timerAutoStart: true, darkMode: false, problemFilter: true, friendsSubmissions: true, customRun: true, sendToEditor: true, cphSubmit: false,
   friendsColumn: false, editorFocus: true, hideListTag: true, sharingan: false, hackStandings: false, friendsOnline: true
 };
 document.getElementById("version").textContent = `v${chrome.runtime.getManifest().version}`;

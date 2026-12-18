@@ -19,7 +19,8 @@
   },
   "permissions": [
     "storage",
-    "unlimitedStorage"
+    "unlimitedStorage",
+    "offscreen"
   ],
   "host_permissions": [
     "https://codeforces.com/*",
@@ -176,6 +177,26 @@
         "src/cf-api.js",
         "src/problem-rating.js",
         "src/verdict-watch.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://codeforces.com/contest/*/submit*",
+        "https://www.codeforces.com/contest/*/submit*",
+        "https://codeforces.com/gym/*/submit*",
+        "https://www.codeforces.com/gym/*/submit*",
+        "https://codeforces.com/group/*/contest/*/submit*",
+        "https://www.codeforces.com/group/*/contest/*/submit*",
+        "https://codeforces.com/edu/course/*/submit*",
+        "https://www.codeforces.com/edu/course/*/submit*",
+        "https://codeforces.com/problemset/submit*",
+        "https://www.codeforces.com/problemset/submit*",
+        "https://codeforces.com/problemsets/acmsguru/submit*",
+        "https://www.codeforces.com/problemsets/acmsguru/submit*"
+      ],
+      "js": [
+        "src/cph-submit.js"
       ],
       "run_at": "document_idle"
     }

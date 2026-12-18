@@ -124,6 +124,7 @@ On problem pages (contest, problemset and gym):
 - **Problem ratings:** like CF GetRating, the difficulty is one click away, and shown beside each problem in problem lists and as a coloured Rating column in submission tables. Ratings come from the Codeforces API and are kept for a day.
 - **Your progress:** whether you've solved it, tried it, or not submitted yet. An optional timer (hidden by default) starts when you open a problem you haven't solved, keeps running through reloads and other tabs, and stops at the time you sent the accepted submission. ⚡ means it starts by itself; click for ✋ to press Start yourself.
 - **Send to editor:** like Competitive Companion, it sends the problem's name, limits and samples to an editor on your computer (CP Editor, cph for VS Code and other receivers, on their standard ports), or every problem of a contest from its *Complete problemset* page. Marked Beta: you need one of those receivers running.
+- **Submit from editor** *(off by default)*: replaces the separate CPH Submit extension so you can submit solutions straight from cph (VS Code) to Codeforces, automatically selecting the problem, language and code and opening the submission status page.
 
 ## Settings
 
@@ -175,7 +176,7 @@ CF Infinity runs on Firefox 128 or newer, using `cf-infinity-v0-firefox.zip` fro
 - `src/friends-data.js`, `src/friends-submissions.js`, `src/friends-column.js`, `src/friends-online.js`: friends on problem pages, the problemset and the right column
 - `src/profile.js`, `src/rating-compare.js`: profile analytics, solve streak and compare users
 - `src/custom-run.js`: the code editor's Run and Submit; `src/vendor/codemirror.js` is the editor itself, built from `editor-src/`
-- `src/problem.js`, `src/problem-rating.js`, `src/verdict-watch.js`, `src/editor.js` and `background.js`: the problem helper, problem ratings and send to editor
+- `src/problem.js`, `src/problem-rating.js`, `src/verdict-watch.js`, `src/editor.js`, `src/cph-submit.js`, `offscreen/` and `background.js`: the problem helper, problem ratings, send to editor and submit from editor
 - `tracker/`: the friends tracker page
 - `settings/`: the settings page
 - `styles.css`: layout of everything above (colours come from the Codeforces page)
@@ -189,7 +190,7 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setu
 
 ## Credits
 
-[Carrot](https://github.com/meooow25/carrot) for the rating prediction (see `THIRD_PARTY_NOTICES.md`), Dark Reader for the idea behind dark mode, and the Codeforces community extensions that inspired the rest: CF GetRating, Competitive Companion and others.
+[Carrot](https://github.com/meooow25/carrot) for the rating prediction, [CPH](https://github.com/agrawal-d/cph) and [CPH Submit](https://github.com/agrawal-d/cph-submit) for direct editor submission (see `THIRD_PARTY_NOTICES.md`), Dark Reader for the idea behind dark mode, and the Codeforces community extensions that inspired the rest: CF GetRating, Competitive Companion and others.
 
 ## Support
 
