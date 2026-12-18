@@ -221,7 +221,7 @@
   "options_page": "settings/settings.html",
   "browser_specific_settings": {
     "gecko": {
-      "id": "zenith@sukumarsawant",
+      "id": "cf-infinity@sukumarsawant",
       "strict_min_version": "128.0",
       "data_collection_permissions": {
         "required": [
