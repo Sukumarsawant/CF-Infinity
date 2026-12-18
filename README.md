@@ -204,9 +204,3 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setu
 ## Credits
 
 [Carrot](https://github.com/meooow25/carrot) for the rating prediction, [CPH](https://github.com/agrawal-d/cph) and [CPH Submit](https://github.com/agrawal-d/cph-submit) for direct editor submission (see `THIRD_PARTY_NOTICES.md`), Dark Reader for the idea behind dark mode, and the Codeforces community extensions that inspired the rest: CF GetRating, Competitive Companion and others.
-
-## Support
-
-CF Infinity is free and open source. If it saves you time during contests and you'd like to support the Chrome Web Store launch:
-
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/sukumarsawant)
