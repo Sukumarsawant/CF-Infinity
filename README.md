@@ -1,5 +1,3 @@
-
-https://github.com/user-attachments/assets/30bbe6a4-776c-48e3-873f-fffc008b1676
 <p align="center"><img src="icons/icon128.png" width="96" alt="CF Infinity logo"></p>
 
 <h1 align="center">CF Infinity — Codeforces Toolkit</h1>
@@ -21,6 +19,8 @@ https://github.com/user-attachments/assets/30bbe6a4-776c-48e3-873f-fffc008b1676
   <a href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?template=feature.yml&title=Feature+request%3A+">Request a feature</a> ·
   <a href="https://github.com/Sukumarsawant/CF-Infinity/issues">Report a problem</a>
 </p>
+
+https://github.com/user-attachments/assets/30bbe6a4-776c-48e3-873f-fffc008b1676
 
 <p align="center"><img src="docs/problemset.png" alt="The Codeforces problemset with CF Infinity's Pick problems and Sharingan boxes" width="860"></p>
 
