@@ -174,7 +174,7 @@ CF Infinity runs on Firefox 128 or newer, from the same folder and the same zip.
 - `src/problem-filter.js`: Pick problems and Sharingan
 - `src/friends-data.js`, `src/friends-submissions.js`, `src/friends-column.js`, `src/friends-online.js`: friends on problem pages, the problemset and the right column
 - `src/profile.js`, `src/rating-compare.js`: profile analytics, solve streak and compare users
-- `src/problem.js`, `src/problem-rating.js`, `src/editor.js` and `background.js`: the problem helper, problem ratings and send to editor
+- `src/problem.js`, `src/problem-rating.js`, `src/verdict-watch.js`, `src/editor.js` and `background.js`: the problem helper, problem ratings and send to editor
 - `tracker/`: the friends tracker page
 - `settings/`: the settings page
 - `styles.css`: layout of everything above (colours come from the Codeforces page)

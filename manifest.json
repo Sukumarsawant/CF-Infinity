@@ -70,7 +70,8 @@
         "src/codeforces.js",
         "src/college-standings.js",
         "src/hack-standings.js",
-        "src/problem-rating.js"
+        "src/problem-rating.js",
+        "src/verdict-watch.js"
       ],
       "run_at": "document_idle"
     },
@@ -172,7 +173,8 @@
       "js": [
         "src/panel.js",
         "src/cf-api.js",
-        "src/problem-rating.js"
+        "src/problem-rating.js",
+        "src/verdict-watch.js"
       ],
       "run_at": "document_idle"
     }

@@ -262,10 +262,15 @@
     if (timer.startedAt && state === "solved") { timer.elapsed = elapsed(); timer.startedAt = null; saveTimer(); }
     autoStart();
     render();
-    // Submitting from the editor on this page reports at once; submitting anywhere else is noticed by
-    // asking every 20 seconds while the timer runs, and when you come back to this tab.
+    // The editor on this page and the submission pages (verdict-watch.js) report an accept at once.
+    // For anything else, such as a phone, look once when you come back to this tab.
     document.addEventListener("zenith-solved", (e) => solved(e.detail));
-    setInterval(() => { if (timer.startedAt && !document.hidden) check(); }, 20_000);
+    try {
+      chrome.storage.onChanged.addListener((changes) => {
+        const hit = changes["zenith-accepted"]?.newValue;
+        if (hit?.key === problemKey) solved(hit.at);
+      });
+    } catch { /* not running as an extension (tests) */ }
     document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
   }
 })();
