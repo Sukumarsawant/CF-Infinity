@@ -248,9 +248,8 @@
     }
     const ratings = [...counts.keys()].sort((a, b) => a - b);
     if (!ratings.length) return el("div", "zenith-muted", "No rated problems solved yet.");
-    const lo = Math.min(800, ratings[0]), hi = ratings[ratings.length - 1];
     const bins = [];
-    for (let r = lo; r <= hi; r += 100) bins.push([r, counts.get(r) || 0]);
+    for (const r of ratings) bins.push([r, counts.get(r)]); // only ratings you solved: no empty bars
     const maxN = Math.max(...bins.map((b) => b[1]));
     const step = niceStep(maxN / 5);
     const top = Math.ceil(maxN / step) * step || step;
@@ -272,7 +271,7 @@
       const rect = svg("rect", { x: x + slot * 0.14, y: padT + plotH - h, width: slot * 0.72, height: Math.max(h, n ? 1 : 0), fill: barColor(r), stroke: "#333", "stroke-width": 1, class: "zenith-bar" });
       const here = problems.filter((p) => p.rating === r).sort((a, b) => b.solvedAt - a.solvedAt);
       const recent = here.slice(0, 5).map((p) => `${p.contestId ?? ""}${p.index} ${p.name}`);
-      tipOn(rect, barColor(r), `${r}: ${n}`, n ? [...recent, n > recent.length ? `… click for all ${n}` : "click for links"] : []);
+      tipOn(rect, barColor(r), `${r}: ${n}`, n ? [...recent, n > recent.length ? `… click the bar for all ${n}` : "click the bar for links"] : []);
       if (n) {
         rect.setAttribute("tabindex", "0");
         rect.setAttribute("role", "button");

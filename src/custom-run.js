@@ -31,6 +31,7 @@
   const UI_KEY = "zenith-run-ui"; // { open, layout: "below" | "side", width }
   const FONT_KEY = "zenith-run-font";
   const WRAP_KEY = "zenith-run-wrap";
+  const TESTS_KEY = "zenith-run-tests";
 
   function preText(pre) {
     const lines = pre.querySelectorAll(".test-example-line");
@@ -322,7 +323,20 @@
     outCol.append(el("div", "zenith-run-label", "Output"), output, status);
     ioRow.append(inCol, outCol);
     const results = el("div", "zenith-run-results");
-    inner.append(bar, setPanel, tplPanel, editor, note, ioRow, results);
+    // Input, output and results together, so they can be put away and the editor gets the room.
+    const tests = el("div", "zenith-run-tests");
+    tests.append(ioRow, results);
+    const testsBtn = el("button", "zenith-run-tool");
+    testsBtn.type = "button";
+    const showTests = (on) => {
+      tests.hidden = !on;
+      testsBtn.textContent = on ? "Hide tests ▾" : "Show tests ▴";
+    };
+    testsBtn.addEventListener("click", () => { showTests(tests.hidden); Z.saveStore(TESTS_KEY, !tests.hidden); });
+    spacer.before(testsBtn);
+    showTests((await Z.loadStore(TESTS_KEY)) !== false);
+    if (root !== mine) return;
+    inner.append(bar, setPanel, tplPanel, editor, note, tests);
     root.append(grip, caption, inner);
 
     // Open/close and layout, like HackerRank: under the problem, or problem left and editor right.
@@ -484,6 +498,7 @@
     async function runOne() {
       if (!code.value.trim()) { status.textContent = "Write some code first."; return; }
       busy(true);
+      showTests(true);
       output.textContent = "";
       status.className = "zenith-run-status";
       status.textContent = "Running on Codeforces…";
@@ -502,6 +517,7 @@
     async function runAll() {
       if (!code.value.trim()) { status.textContent = "Write some code first."; return; }
       busy(true);
+      showTests(true);
       results.replaceChildren();
       try {
         for (let i = 0; i < samples.length; i++) {
@@ -537,6 +553,7 @@
       if (detail) box.append(el("div", "zenith-verdict-detail", detail));
       if (link) { const a = el("a", "zenith-verdict-link", link.text); a.href = link.href; box.append(a); }
       results.replaceChildren(box);
+      showTests(true);
     }
     let submitting = false;
     submitBtn.addEventListener("click", async () => {

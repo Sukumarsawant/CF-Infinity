@@ -523,3 +523,8 @@ html.zenith-dark .zenith-verdict-bad { color: #ff7b72; }
 .zenith-chart-tip { flex-wrap: wrap; max-width: 300px; }
 .zenith-tip-line { flex-basis: 100%; }
 .zenith-run .zenith-ed { padding-bottom: 9px; }
+.zenith-chart-tip[hidden] { display: none; }
+html.zenith-graph-open #tooltip, html.zenith-graph-open .zenith-compare-tip { z-index: 1002 !important; }
+.zenith-run-tests[hidden] { display: none; }
+.zenith-run-side .zenith-run-tests { flex: 0 1 auto; max-height: 45%; overflow: auto; }
+.zenith-run-side .zenith-ed { min-height: 45%; }

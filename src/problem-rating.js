@@ -45,7 +45,8 @@
       const cell = document.createElement(header ? "th" : "td");
       cell.className = `${last.className} zenith-rating-cell`;
       last.classList.remove("right");
-      cell.textContent = header ? "Rating" : ratings[i] || "";
+      cell.textContent = header ? "Rating" : ratings[i] || "—";
+      if (!header && !ratings[i]) cell.title = "Codeforces hasn't rated this problem yet";
       if (ratings[i]) cell.style.backgroundColor = COLORS.find(([below]) => ratings[i] < below)[1];
       row.append(cell);
       marks.push(cell);

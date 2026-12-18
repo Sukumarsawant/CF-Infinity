@@ -10,11 +10,25 @@
   const done = new Set();
   let queue = Promise.resolve();
 
-  async function accept(key, at) {
+  // When the submission was sent, from Codeforces; judging time isn't counted.
+  let recent = null;
+  async function sentAt(id, fallback) {
+    try {
+      recent ||= Z.cfApi("user.status", { handle: me, from: 1, count: 30 });
+      let hit = (await recent).find((x) => String(x.id) === id);
+      if (!hit) hit = (await (recent = Z.cfApi("user.status", { handle: me, from: 1, count: 30 }))).find((x) => String(x.id) === id);
+      return hit ? hit.creationTimeSeconds * 1000 : fallback;
+    } catch { recent = null; return fallback; }
+  }
+
+  async function accept(key, id, seen) {
     const timers = (await Z.loadStore("zenith-timers")) || {};
     const timer = timers[key];
     // A timer you paused yourself, or already stopped, is left as it is.
-    if (timer && (timer.startedAt || timer.autoPaused)) {
+    const active = timer && (timer.startedAt || timer.autoPaused);
+    const at = active ? await sentAt(id, seen) : seen;
+    // An accept from before this timer started (an old solve) doesn't stop it.
+    if (active && !(timer.startedAt && at < timer.startedAt - 60_000)) {
       if (timer.startedAt) timer.elapsed += Math.max(0, at - timer.startedAt);
       timer.startedAt = null;
       timer.autoPaused = false;
@@ -45,9 +59,9 @@
       const m = href.match(/\/(?:contest|gym|problemset\/problem)\/(\d+)\/(?:problem\/)?(\w+)/);
       if (!m) continue;
       done.add(id);
-      const at = seenAt.get(id) || Date.now();
+      const seen = seenAt.get(id) || Date.now();
       // One at a time, so two accepted rows don't overwrite each other's saved timer.
-      queue = queue.then(() => accept(`${m[1]}-${m[2].toUpperCase()}`, at));
+      queue = queue.then(() => accept(`${m[1]}-${m[2].toUpperCase()}`, id, seen));
     }
   }
   new MutationObserver(scan).observe(table, { subtree: true, childList: true, attributes: true });

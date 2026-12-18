@@ -201,8 +201,7 @@
     });
     reset.addEventListener("click", () => { timer = { elapsed: 0, startedAt: null, autoPaused: false }; saveTimer(); render(); });
     tick = setInterval(render, 1000);
-    // Pause when you leave the page, so the time is the time you actually had it open.
-    window.addEventListener("pagehide", () => { if (timer.startedAt) { timer.elapsed = elapsed(); timer.startedAt = null; timer.autoPaused = true; saveTimer(); } });
+    // The clock keeps running through reloads and other tabs; it stops at Pause or an accepted submission.
 
     const handle = Z.signedInHandle();
     let state = null; // unknown until the first check
@@ -210,8 +209,7 @@
       statusLine.textContent = state === "solved" ? "✓ You've solved this" : state === "tried" ? "You've tried this, not accepted yet" : "You haven't submitted this yet";
       statusLine.className = `zenith-problem-status zenith-state-${state}`;
     };
-    // Start timing by itself on a problem you haven't solved, and carry on where you left off,
-    // unless you paused it yourself.
+    // Start timing by itself on a problem you haven't solved, unless you paused it yourself.
     autoStart = () => {
       if (!settings.showTimer || !settings.timerAutoStart || !state || state === "solved") return;
       if (timer.startedAt || (elapsed() && !timer.autoPaused)) return;
@@ -234,7 +232,7 @@
       render();
     };
     // Your latest submissions, so a verdict shows up without reloading the page.
-    let checking = false;
+    let checking = false, waited = 0;
     const check = async () => {
       if (!handle || checking || state === "solved") return;
       checking = true;
@@ -243,7 +241,12 @@
         const mine = subs.filter((x) => `${x.problem.contestId}-${x.problem.index}`.toUpperCase() === problemKey);
         const ok = mine.find((x) => x.verdict === "OK");
         if (ok) solved(ok.creationTimeSeconds * 1000);
-        else if (mine.length && state === "new") { state = "tried"; showState(); }
+        else {
+          if (mine.length && state === "new") { state = "tried"; showState(); }
+          // Still being judged: ask again shortly, for up to two minutes.
+          if (mine.some((x) => !x.verdict || x.verdict === "TESTING") && waited++ < 24) setTimeout(check, 5000);
+          else waited = 0;
+        }
       } catch { /* the next check tries again */ } finally { checking = false; }
     };
 

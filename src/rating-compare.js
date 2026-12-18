@@ -12,10 +12,9 @@
   if (!match) return;
   const owner = decodeURIComponent(match[1]);
   const STORE_KEY = "zenith-compare-handles";
-  const COLORS = ["#1f77b4", "#d62728", "#9467bd", "#17becf", "#8c564b", "#e377c2", "#2ca02c", "#ff7f0e"];
+  const COLORS = ["#1f77b4", "#d62728", "#9467bd", "#17becf", "#8c564b", "#e377c2", "#2ca02c", "#ff7f0e", "#000000"];
   const MAX_USERS = 8;
-  const NO_SELF_KEY = "zenith-compare-no-self";
-  // You, on someone else's profile: added to their graph by itself unless you removed yourself once.
+  // On your own profile the list is saved. On someone else's it starts as them and you, and nothing is saved.
   const signedIn = () => {
     const link = document.querySelector('#header a[href^="/profile/"], .lang-chooser a[href^="/profile/"]');
     return link ? decodeURIComponent(link.getAttribute("href").split("/profile/")[1] || "") : "";
@@ -32,7 +31,6 @@
 
   const state = {
     handles: [], // [{ handle, color }] as saved; may hold this profile's owner, who is not drawn twice
-    self: null, // { handle, color } for you, when added by itself
     history: new Map(), // lower-case handle -> [{ t, rating, delta, rank, contest, contestId }]
     baseCount: null, // how many series the official graph had
     baseYaxis: null, // the official graph's own y range
@@ -47,10 +45,16 @@
     return $ && el ? $(el).data("plot") : null;
   };
 
-  // What this graph compares: the saved list without the profile's owner, plus you.
+  const onOwnProfile = () => same(signedIn(), owner);
+  // What this graph draws: the list without the profile's owner, each in a colour of its own.
   function shown() {
+    const used = new Set();
     const list = state.handles.filter((h) => !same(h.handle, owner));
-    return state.self && !list.some((h) => same(h.handle, state.self.handle)) ? [state.self, ...list] : list;
+    for (const h of list) {
+      if (used.has(h.color)) h.color = COLORS.find((c) => !used.has(c)) || h.color;
+      used.add(h.color);
+    }
+    return list;
   }
 
   function enabled() { return document.documentElement.dataset.zenithCompare === "on"; }
@@ -72,22 +76,20 @@
     if (!box) return;
     setExpanded(false);
     box.remove();
-    const saved = state.handles, self = state.self;
-    state.handles = []; state.self = null;
+    const saved = state.handles;
+    state.handles = [];
     try { redraw(); } catch { /* the graph may already be gone */ }
-    state.handles = saved; state.self = self;
+    state.handles = saved;
     document.querySelectorAll(".zenith-compare-tip").forEach((t) => { t.hidden = true; });
   }
 
   function init() {
     buildUi();
     if (!state.hooked) { wrapPlot(); unhookTooltips(); state.hooked = true; }
-    try { state.handles = (JSON.parse(localStorage.getItem(STORE_KEY) || "[]") || []).filter((h) => h && h.handle); } catch { state.handles = []; }
-    state.handles = state.handles.slice(0, MAX_USERS);
     const me = signedIn();
-    let noSelf = false;
-    try { noSelf = !!localStorage.getItem(NO_SELF_KEY); } catch { /* ignore */ }
-    state.self = me && !same(me, owner) && !noSelf ? { handle: me, color: nextColor() } : null;
+    if (onOwnProfile()) {
+      try { state.handles = (JSON.parse(localStorage.getItem(STORE_KEY) || "[]") || []).filter((h) => h && h.handle).slice(0, MAX_USERS); } catch { state.handles = []; }
+    } else state.handles = me ? [{ handle: me, color: COLORS[0] }] : [];
     renderChips();
     if (shown().length) refresh();
   }
@@ -124,7 +126,6 @@
       const button = event.target.closest("button[data-remove]");
       if (!button) return;
       const gone = button.dataset.remove;
-      if (same(gone, signedIn())) { state.self = null; try { localStorage.setItem(NO_SELF_KEY, "1"); } catch { /* ignore */ } }
       state.handles = state.handles.filter((h) => h.handle !== gone);
       save();
       renderChips();
@@ -161,6 +162,7 @@
       document.removeEventListener("keydown", state.onKey);
     } else return;
     state.expanded = on;
+    document.documentElement.classList.toggle("zenith-graph-open", on);
     if (button) { button.textContent = on ? "✕" : "⤢"; button.title = on ? "Close (Esc)" : "Show the graph larger (Esc to close)"; }
     state.busy = true;
     try { if (plot.resize) plot.resize(); plot.setupGrid(); plot.draw(); } finally { state.busy = false; }
@@ -179,6 +181,7 @@
   }
 
   function save() {
+    if (!onOwnProfile()) return;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state.handles)); } catch { /* ignore */ }
   }
 
@@ -197,7 +200,6 @@
 
   async function add(asked) {
     message("");
-    if (asked.some((h) => same(h, signedIn()))) { try { localStorage.removeItem(NO_SELF_KEY); } catch { /* ignore */ } }
     const have = new Set([owner.toLowerCase(), ...shown().map((h) => h.handle.toLowerCase())]);
     const fresh = [];
     for (const h of asked) if (!have.has(h.toLowerCase())) { have.add(h.toLowerCase()); fresh.push(h); }
