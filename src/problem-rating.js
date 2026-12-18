@@ -47,7 +47,12 @@
       last.classList.remove("right");
       cell.textContent = header ? "Rating" : ratings[i] || "—";
       if (!header && !ratings[i]) cell.title = "Codeforces hasn't rated this problem yet";
-      if (ratings[i]) cell.style.backgroundColor = COLORS.find(([below]) => ratings[i] < below)[1];
+      // Through a class and a variable: Codeforces forces its own colour on your highlighted rows, and an
+      // ordinary inline colour loses to that.
+      if (ratings[i]) {
+        cell.classList.add("zenith-rated");
+        cell.style.setProperty("--zenith-rank", COLORS.find(([below]) => ratings[i] < below)[1]);
+      }
       row.append(cell);
       marks.push(cell);
     });

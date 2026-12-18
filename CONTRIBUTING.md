@@ -5,7 +5,7 @@ Thanks for wanting to help improve CF Infinity! Whether you're fixing a bug, pol
 ## Ways to contribute
 
 - **Report a bug:** [Open an issue](https://github.com/Sukumarsawant/CF-Infinity/issues) with your browser and version, extension version (shown at the top of Settings), the Codeforces URL where it happened, steps to reproduce, and any errors from DevTools (both the page console and the extension background worker).
-- **Suggest a feature:** [Request a feature](https://github.com/Sukumarsawant/CF-Infinity/issues/new?labels=enhancement&title=Feature+request%3A+) and explain the use case.
+- **Suggest a feature:** [Request a feature](https://github.com/Sukumarsawant/CF-Infinity/issues/new?template=feature.yml&title=Feature+request%3A+) and explain the use case.
 - **Submit a pull request:** For larger features or anything needing new permissions, please open an issue first so we can agree on the approach before you write a lot of code.
 
 ## Local setup

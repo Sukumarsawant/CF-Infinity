@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/30bbe6a4-776c-48e3-873f-fffc008b1676
 
 <p align="center">
   <a href="https://github.com/Sukumarsawant/CF-Infinity/releases/tag/v0"><b>Download</b></a> ·
-  <a href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?labels=enhancement&title=Feature+request%3A+">Request a feature</a> ·
+  <a href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?template=feature.yml&title=Feature+request%3A+">Request a feature</a> ·
   <a href="https://github.com/Sukumarsawant/CF-Infinity/issues">Report a problem</a>
 </p>
 
@@ -133,7 +133,7 @@ Every feature has a switch, grouped by where it appears, with a search box and a
 
 ## Install
 
-Download `cf-infinity-v0.zip` from the [release page](https://github.com/Sukumarsawant/CF-Infinity/releases/tag/v0) and unzip it. Then:
+Download `cf-infinity-v0.zip` (Chrome and Edge) from the [release page](https://github.com/Sukumarsawant/CF-Infinity/releases/tag/v0) and unzip it. Then:
 
 1. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 2. Choose **Load unpacked** and select the unzipped folder (the one with `manifest.json`).
@@ -143,9 +143,9 @@ CF Infinity hasn't launched yet, so it's numbered 0.x; 1.0.0 will be the launch.
 
 ### Firefox
 
-CF Infinity runs on Firefox 128 or newer, from the same folder and the same zip. For a quick try, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `manifest.json` (it lasts until Firefox closes). To keep it, upload the zip to the Mozilla Add-on Developer Hub as an unlisted add-on: Mozilla's automatic check signs it, and the signed `.xpi` installs in normal Firefox.
+CF Infinity runs on Firefox 128 or newer, using `cf-infinity-v0-firefox.zip` from the same release page (the code is the same; only the manifest differs). For a quick try, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `manifest.json` (it lasts until Firefox closes). To keep it, upload the zip to the Mozilla Add-on Developer Hub as an unlisted add-on: Mozilla's automatic check signs it, and the signed `.xpi` installs in normal Firefox.
 
-> **Chrome shows a warning on its extensions page:** *'background.scripts' requires manifest version of 2 or lower* (and one about `browser_specific_settings`). Those two lines are there for Firefox. Chrome ignores them and the extension works normally.
+> Loading the repository folder itself in Chrome shows a warning, *'background.scripts' requires manifest version of 2 or lower*. That line is there for Firefox, and the release zip for Chrome leaves it out. `python scripts/build-zips.py` builds both zips.
 
 ## Privacy and limits
 
