@@ -630,6 +630,7 @@
             if (ok) bits.push(`all ${sub.passedTestCount} tests passed`);
             bits.push(`${sub.timeMillis} ms`, `${Math.round(sub.memoryBytes / 1024)} KB`);
             showVerdict(ok ? "ok" : "bad", name, bits.join(" · "), link);
+            if (ok) document.dispatchEvent(new CustomEvent("zenith-solved", { detail: sub.creationTimeSeconds * 1000 }));
             return;
           }
           const n = sub ? sub.passedTestCount + 1 : 1;

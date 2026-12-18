@@ -2,7 +2,8 @@
   "manifest_version": 3,
   "name": "CF Infinity — Codeforces Toolkit",
   "version": "0.7.2",
-  "description": "All-in-one Codeforces toolkit: live rating graph with rivals, Carrot-accurate standings columns, friends and college standings, friends tracker, profile analytics, rating comparison, solve streak, problem helper and send to editor.",
+  "description": "All-in-one Codeforces toolkit: live rating graph, standings columns, friends tracker, profile analytics and a code editor.",
+  "homepage_url": "https://github.com/Sukumarsawant/CF-Infinity",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -154,6 +155,24 @@
         "src/friends-data.js",
         "src/problem-filter.js",
         "src/friends-column.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://codeforces.com/submissions/*",
+        "https://www.codeforces.com/submissions/*",
+        "https://codeforces.com/problemset/status*",
+        "https://www.codeforces.com/problemset/status*",
+        "https://codeforces.com/gym/*/status*",
+        "https://www.codeforces.com/gym/*/status*",
+        "https://codeforces.com/gym/*/my*",
+        "https://www.codeforces.com/gym/*/my*"
+      ],
+      "js": [
+        "src/panel.js",
+        "src/cf-api.js",
+        "src/problem-rating.js"
       ],
       "run_at": "document_idle"
     }

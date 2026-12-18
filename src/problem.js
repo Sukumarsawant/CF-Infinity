@@ -14,12 +14,13 @@
   let settings = Z.SETTINGS_DEFAULTS;
   let timer = { elapsed: 0, startedAt: null };
   let showTimerPart = () => {};
+  let autoStart = () => {};
   let tick = null;
   let box = null;
   let tagsShown = false;
 
   Z.loadSettings().then(async (s) => { settings = s; start(); await loadApiRating(); applyTags(); });
-  Z.onSettingsChange(async (s) => { settings = s; await loadApiRating(); applyTags(); if (box) { box.hidden = !s.problemHelper; const m = box.querySelector(".zenith-timer-mode"); if (m) m.textContent = s.timerAutoStart ? "⚡" : "✋"; showTimerPart(); } });
+  Z.onSettingsChange(async (s) => { settings = s; await loadApiRating(); applyTags(); if (box) { box.hidden = !s.problemHelper; const m = box.querySelector(".zenith-timer-mode"); if (m) m.textContent = s.timerAutoStart ? "⚡" : "✋"; showTimerPart(); autoStart(); } });
 
   // ---- tags and difficulty ----
   // Both stay hidden, each behind its own "click to reveal" row: Rating first, then Tags.
@@ -146,6 +147,7 @@
       const stored = (await Z.load(Z.SETTINGS_KEY)) || {};
       Z.save(Z.SETTINGS_KEY, { ...stored, timerAutoStart: settings.timerAutoStart });
       showMode();
+      autoStart();
     });
     // The timer is hidden unless you want it: a labelled "⏱ Show timer" link shows or hides it, and the
     // choice is kept.
@@ -156,6 +158,7 @@
       const stored = (await Z.load(Z.SETTINGS_KEY)) || {};
       Z.save(Z.SETTINGS_KEY, { ...stored, showTimer: settings.showTimer });
       showTimerPart();
+      autoStart();
     });
 
     const statusLine = el("div", "zenith-problem-status", "Checking your submissions…");
@@ -202,21 +205,67 @@
     window.addEventListener("pagehide", () => { if (timer.startedAt) { timer.elapsed = elapsed(); timer.startedAt = null; timer.autoPaused = true; saveTimer(); } });
 
     const handle = Z.signedInHandle();
-    let state = "new";
-    if (!handle) statusLine.textContent = "Sign in to see whether you've solved this.";
+    let state = null; // unknown until the first check
+    const showState = () => {
+      statusLine.textContent = state === "solved" ? "✓ You've solved this" : state === "tried" ? "You've tried this, not accepted yet" : "You haven't submitted this yet";
+      statusLine.className = `zenith-problem-status zenith-state-${state}`;
+    };
+    // Start timing by itself on a problem you haven't solved, and carry on where you left off,
+    // unless you paused it yourself.
+    autoStart = () => {
+      if (!settings.showTimer || !settings.timerAutoStart || !state || state === "solved") return;
+      if (timer.startedAt || (elapsed() && !timer.autoPaused)) return;
+      timer.startedAt = now();
+      timer.autoPaused = false;
+      saveTimer();
+      render();
+    };
+    // Accepted: the timer stops at the moment you submitted.
+    const solved = (at) => {
+      if (state === "solved") return;
+      state = "solved";
+      showState();
+      if (timer.startedAt) {
+        timer.elapsed += Math.max(0, Math.min(at || now(), now()) - timer.startedAt);
+        timer.startedAt = null;
+      }
+      timer.autoPaused = false;
+      saveTimer();
+      render();
+    };
+    // Your latest submissions, so a verdict shows up without reloading the page.
+    let checking = false;
+    const check = async () => {
+      if (!handle || checking || state === "solved") return;
+      checking = true;
+      try {
+        const subs = await Z.cfApi("user.status", { handle, from: 1, count: 20 });
+        const mine = subs.filter((x) => `${x.problem.contestId}-${x.problem.index}`.toUpperCase() === problemKey);
+        const ok = mine.find((x) => x.verdict === "OK");
+        if (ok) solved(ok.creationTimeSeconds * 1000);
+        else if (mine.length && state === "new") { state = "tried"; showState(); }
+      } catch { /* the next check tries again */ } finally { checking = false; }
+    };
+
+    if (!handle) { statusLine.textContent = "Sign in to see whether you've solved this."; state = "new"; }
     else {
       try {
         state = await solvedState(handle);
-        statusLine.textContent = state === "solved" ? "✓ You've solved this" : state === "tried" ? "You've tried this, not accepted yet" : "You haven't submitted this yet";
-        statusLine.className = `zenith-problem-status zenith-state-${state}`;
+        showState();
+        // A timer paused by leaving may have been solved since: look before starting it again.
+        if (state !== "solved") await check();
       } catch (error) {
         statusLine.textContent = `Couldn't check submissions: ${error.message}`;
+        state = "new";
       }
     }
-    // Start timing automatically on a problem you haven't solved, and carry on where you left off,
-    // unless you paused it yourself.
-    if (settings.showTimer && settings.timerAutoStart && state !== "solved" && !timer.startedAt && (!saved || saved.autoPaused)) { timer.startedAt = now(); timer.autoPaused = false; saveTimer(); }
     if (timer.startedAt && state === "solved") { timer.elapsed = elapsed(); timer.startedAt = null; saveTimer(); }
+    autoStart();
     render();
+    // Submitting from the editor on this page reports at once; submitting anywhere else is noticed by
+    // asking every 20 seconds while the timer runs, and when you come back to this tab.
+    document.addEventListener("zenith-solved", (e) => solved(e.detail));
+    setInterval(() => { if (timer.startedAt && !document.hidden) check(); }, 20_000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
   }
 })();

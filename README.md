@@ -121,8 +121,8 @@ A ☾ button next to the language flags switches the whole site to dark, and ☀
 On problem pages (contest, problemset and gym):
 
 - **Rating and tags stay hidden**, each behind its own *Click to reveal*, so revealing the rating doesn't give away the tags.
-- **Problem ratings:** like CF GetRating, the difficulty is one click away, and shown beside each problem in problem lists. Ratings come from the Codeforces API and are kept for a day.
-- **Your progress:** whether you've solved it, tried it, or not submitted yet. An optional timer (hidden by default) starts when you open a problem you haven't solved and pauses when you leave. ⚡ means it starts by itself; click for ✋ to press Start yourself.
+- **Problem ratings:** like CF GetRating, the difficulty is one click away, and shown beside each problem in problem lists and as a coloured Rating column in submission tables. Ratings come from the Codeforces API and are kept for a day.
+- **Your progress:** whether you've solved it, tried it, or not submitted yet. An optional timer (hidden by default) starts when you open a problem you haven't solved, pauses when you leave and stops when your submission is accepted. ⚡ means it starts by itself; click for ✋ to press Start yourself.
 - **Send to editor:** like Competitive Companion, it sends the problem's name, limits and samples to an editor on your computer (CP Editor, cph for VS Code and other receivers, on their standard ports), or every problem of a contest from its *Complete problemset* page. Marked Beta: you need one of those receivers running.
 
 ## Settings
@@ -180,6 +180,11 @@ CF Infinity runs on Firefox 128 or newer, from the same folder and the same zip.
 - `styles.css`: layout of everything above (colours come from the Codeforces page)
 - `icons/`: the logo and its smaller sizes, and the Sharingan eye
 - `docs/`: the screenshots on this page
+- `CONTRIBUTING.md`: how to report bugs, set up locally, and submit pull requests
+
+## Contributing
+
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, coding conventions, and the pull request checklist.
 
 ## Credits
 
