@@ -2,6 +2,7 @@
 // Settings are saved in chrome.storage.local under "zenith-settings".
 const KEY = "zenith-settings";
 const DEFAULTS = {
+  contestPopup: true, contestReminders: true,
   liveGraph: true, standingsPerf: true, standingsDelta: true, standingsRank: true,
   collegeStandings: true, profileAnalytics: false, ratingCompare: true, solveStreak: true, problemHelper: true, hideTags: true,
   problemRating: true, showTimer: false, timerAutoStart: true, darkMode: false, problemFilter: true, friendsSubmissions: true, customRun: true, sendToEditor: true, cphSubmit: false,

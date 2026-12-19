@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CF Infinity — Contests</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="head-top">
+      <div class="brand">
+        <img src="../icons/icon32.png" width="22" height="22" alt="">
+        <div>
+          <h1>Contests</h1>
+          <span id="tz-pill" class="tz-pill" title="">Local time</span>
+        </div>
+      </div>
+      <div class="head-actions">
+        <button id="btn-refresh" class="icon-btn" type="button" title="Refresh contests" aria-label="Refresh contests">↻</button>
+        <button id="btn-remind-prefs" class="icon-btn" type="button" title="Reminder &amp; notification settings" aria-label="Reminder settings" aria-expanded="false">🔔</button>
+        <button id="btn-tracker" class="icon-btn" type="button" title="Friends tracker" aria-label="Open friends tracker">👥</button>
+        <button id="btn-settings" class="icon-btn" type="button" title="CF Infinity settings" aria-label="Open settings">⚙</button>
+      </div>
+    </div>
+
+    <div id="prefs-drawer" class="prefs-drawer" hidden>
+      <div class="prefs-row">
+        <label for="lead-select">Notify before start</label>
+        <select id="lead-select">
+          <option value="5">5 min</option>
+          <option value="10">10 min</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="60">1 hour</option>
+        </select>
+        <label for="time-format">Clock</label>
+        <select id="time-format">
+          <option value="auto">Auto</option>
+          <option value="12h">12h</option>
+          <option value="24h">24h</option>
+        </select>
+      </div>
+      <div class="prefs-row">
+        <label class="check-label">
+          <input id="notify-start" type="checkbox">
+          <span>Also notify when contest starts</span>
+        </label>
+        <button id="btn-test-notif" class="small-btn" type="button">Test</button>
+      </div>
+      <div class="prefs-auto">
+        <span class="prefs-label">Auto-remind platforms:</span>
+        <div id="auto-platforms" class="auto-chips"></div>
+      </div>
+      <div id="notif-paused" class="paused-note" hidden>
+        Contest notifications are turned off in <a id="open-settings-link" href="#">Settings</a>.
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <input id="search" type="search" placeholder="Search contests…" autocomplete="off" spellcheck="false">
+      <div class="scope-tabs" role="tablist" aria-label="Contest status filter">
+        <button type="button" class="scope-btn active" data-scope="upcoming">Upcoming</button>
+        <button type="button" class="scope-btn" data-scope="live">Live <span id="live-count" class="count-badge" hidden>0</span></button>
+        <button type="button" class="scope-btn" data-scope="reminded">Reminded</button>
+        <button type="button" class="scope-btn" data-scope="all">All</button>
+      </div>
+    </div>
+
+    <div id="platform-filters" class="platform-bar" aria-label="Platform filters"></div>
+  </header>
+
+  <main id="timeline">
+    <div id="loading" class="state-box">Loading upcoming contests…</div>
+  </main>
+
+  <footer>
+    <span id="status-text" class="muted">Loading…</span>
+    <span id="error-note" class="error-note" hidden></span>
+  </footer>
+
+  <script src="../src/contests.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

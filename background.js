@@ -2,6 +2,11 @@
 //  1. Sends parsed problems to the code editor on your computer (Competitive Companion format).
 //  2. Polls CPH's local server (http://localhost:27121/getSubmit) and opens Codeforces' submit
 //     page with the solution filled in, replacing the separate cph-submit extension.
+//  3. Refreshes upcoming coding contests and fires customizable reminder notifications.
+if (typeof importScripts === "function" && !globalThis.ZenithContests) {
+  importScripts("src/contests.js");
+}
+
 const DEFAULT_PORTS = [1327, 4244, 6174, 10042, 10043, 10045, 27121];
 const SETTINGS_KEY = "zenith-settings";
 const CPH_SUBMIT_ENDPOINT = "http://localhost:27121/getSubmit";
@@ -9,6 +14,9 @@ const CPH_POLL_MS = 3000;
 const PENDING_KEY = "zenith-cph-pending";
 const PENDING_TTL_MS = 120_000;
 const OFFSCREEN_PATH = "offscreen/offscreen.html";
+const CONTEST_REFRESH_ALARM = "zenith-contest-refresh";
+const CONTEST_REMIND_PREFIX = "zenith-contest-remind:";
+const NOTIF_URLS_KEY = "zenith-notif-urls";
 
 // The ports Competitive Companion's receivers listen on: cph (VS Code) 27121, CP Editor 10045, and the rest.
 async function ports() {
@@ -235,15 +243,242 @@ function syncCphPolling() {
   return next;
 }
 
-if (typeof chrome !== "undefined") {
-  // Clicking the Zenith icon opens the settings page (or brings it forward if it's already open).
-  chrome.action?.onClicked.addListener(() => chrome.runtime.openOptionsPage());
-  chrome.runtime?.onStartup?.addListener(syncCphPolling);
-  chrome.runtime?.onInstalled?.addListener(syncCphPolling);
-  chrome.storage?.onChanged?.addListener((changes, area) => {
-    if (area === "local" && changes[SETTINGS_KEY]) syncCphPolling();
+// ---- Upcoming Contests & Reminder Notifications ----
+
+function parseReminderAlarmName(name) {
+  if (!name || !name.startsWith(CONTEST_REMIND_PREFIX)) return null;
+  const rest = name.slice(CONTEST_REMIND_PREFIX.length);
+  const lastColon = rest.lastIndexOf(":");
+  if (lastColon <= 0) return null;
+  return { contestId: rest.slice(0, lastColon), kind: rest.slice(lastColon + 1) };
+}
+
+async function getContestSettings() {
+  if (typeof chrome === "undefined" || !chrome.storage?.local) return { contestPopup: true, contestReminders: true };
+  const stored = await chrome.storage.local.get([SETTINGS_KEY]);
+  const s = stored?.[SETTINGS_KEY] || {};
+  return {
+    contestPopup: s.contestPopup !== false,
+    contestReminders: s.contestReminders !== false
+  };
+}
+
+async function syncActionPopup() {
+  if (typeof chrome === "undefined" || !chrome.action?.setPopup) return;
+  const { contestPopup } = await getContestSettings();
+  try {
+    await chrome.action.setPopup({ popup: contestPopup ? "popup/popup.html" : "" });
+  } catch { /* ignore */ }
+}
+
+let alarmSyncChain = Promise.resolve();
+function syncContestAlarms() {
+  const next = alarmSyncChain.then(async () => {
+    if (typeof chrome === "undefined" || !chrome.alarms || !chrome.storage?.local || !globalThis.ZenithContests) return;
+    const ZC = globalThis.ZenithContests;
+    const { contestReminders } = await getContestSettings();
+    const stored = await chrome.storage.local.get([ZC.CONTESTS_PREFS_KEY, ZC.CONTESTS_CACHE_KEY]);
+    const prefs = ZC.mergePrefs(stored?.[ZC.CONTESTS_PREFS_KEY]);
+    const cache = stored?.[ZC.CONTESTS_CACHE_KEY];
+    const cachedList = Array.isArray(cache?.contests) ? cache.contests : [];
+    const byId = new Map(cachedList.map((c) => [c.id, c]));
+    const now = Date.now();
+    let prefsDirty = false;
+
+    // Remove finished or stale reminders, and keep start times updated from the latest cache.
+    for (const [id, entry] of Object.entries(prefs.reminders)) {
+      if (!entry || !Number.isFinite(entry.startTimeMs) || (entry.endTimeMs || entry.startTimeMs) <= now || entry.startTimeMs < now - 15 * 60_000) {
+        delete prefs.reminders[id];
+        prefsDirty = true;
+        continue;
+      }
+      const fresh = byId.get(id);
+      if (fresh) {
+        if (fresh.startTimeMs !== entry.startTimeMs || fresh.endTimeMs !== entry.endTimeMs || fresh.name !== entry.name || fresh.url !== entry.url) {
+          prefs.reminders[id] = {
+            ...entry,
+            name: fresh.name,
+            url: fresh.url,
+            registerUrl: fresh.registerUrl,
+            startTimeMs: fresh.startTimeMs,
+            endTimeMs: fresh.endTimeMs
+          };
+          prefsDirty = true;
+        }
+      }
+    }
+
+    // Auto-schedule upcoming contests for platforms opted into autoRemind (unless muted individually).
+    if (prefs.autoRemind.length && cachedList.length) {
+      const autoSet = new Set(prefs.autoRemind);
+      for (const c of cachedList) {
+        if (c.startTimeMs <= now || !autoSet.has(c.platform)) continue;
+        if (!prefs.reminders[c.id]) {
+          prefs.reminders[c.id] = {
+            id: c.id,
+            name: c.name,
+            platform: c.platform,
+            url: c.url,
+            registerUrl: c.registerUrl,
+            startTimeMs: c.startTimeMs,
+            endTimeMs: c.endTimeMs,
+            leadMinutes: prefs.leadMinutes,
+            auto: true
+          };
+          prefsDirty = true;
+        }
+      }
+    }
+
+    if (prefsDirty) {
+      await chrome.storage.local.set({ [ZC.CONTESTS_PREFS_KEY]: prefs });
+    }
+
+    const existing = await chrome.alarms.getAll();
+    await Promise.all(
+      existing
+        .filter((a) => a.name.startsWith(CONTEST_REMIND_PREFIX))
+        .map((a) => chrome.alarms.clear(a.name).catch(() => {}))
+    );
+
+    const activeReminders = Object.values(prefs.reminders).filter((r) => r && !r.muted && r.startTimeMs > now);
+
+    if (contestReminders) {
+      for (const r of activeReminders) {
+        const leadMin = Number(r.leadMinutes) > 0 ? Number(r.leadMinutes) : prefs.leadMinutes;
+        const leadWhen = r.startTimeMs - leadMin * 60_000;
+        if (leadWhen > now + 2000) {
+          chrome.alarms.create(`${CONTEST_REMIND_PREFIX}${r.id}:lead`, { when: leadWhen });
+        } else if (r.startTimeMs > now + 2000) {
+          // Contest starts sooner than the lead time: notify right at contest start instead.
+          chrome.alarms.create(`${CONTEST_REMIND_PREFIX}${r.id}:start`, { when: r.startTimeMs });
+        }
+        if (prefs.notifyAtStart && r.startTimeMs > now + 2000 && leadWhen > now + 2000) {
+          chrome.alarms.create(`${CONTEST_REMIND_PREFIX}${r.id}:start`, { when: r.startTimeMs });
+        }
+      }
+
+      if (prefs.autoRemind.length > 0 || activeReminders.length > 0) {
+        const hasRefresh = existing.some((a) => a.name === CONTEST_REFRESH_ALARM);
+        if (!hasRefresh) chrome.alarms.create(CONTEST_REFRESH_ALARM, { periodInMinutes: 60 });
+      } else {
+        chrome.alarms.clear(CONTEST_REFRESH_ALARM).catch(() => {});
+      }
+    } else {
+      chrome.alarms.clear(CONTEST_REFRESH_ALARM).catch(() => {});
+    }
   });
-  if (chrome.storage?.local) syncCphPolling();
+  alarmSyncChain = next.catch(() => {});
+  return next;
+}
+
+let refreshInFlight = null;
+async function refreshContestsInBackground() {
+  if (!globalThis.ZenithContests) return null;
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const ZC = globalThis.ZenithContests;
+      const result = await ZC.fetchAllContests();
+      if (typeof chrome !== "undefined" && chrome.storage?.local) {
+        await chrome.storage.local.set({ [ZC.CONTESTS_CACHE_KEY]: result });
+      }
+      await syncContestAlarms();
+      return result;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
+async function storeNotificationUrl(notifId, url) {
+  if (!notifId || !url || !chrome.storage?.local) return;
+  const stored = await chrome.storage.local.get([NOTIF_URLS_KEY]);
+  const map = { ...(stored?.[NOTIF_URLS_KEY] || {}) };
+  const now = Date.now();
+  for (const [k, v] of Object.entries(map)) {
+    if (!v || now - v.at > 24 * 3600_000) delete map[k];
+  }
+  map[notifId] = { url, at: now };
+  await chrome.storage.local.set({ [NOTIF_URLS_KEY]: map });
+}
+
+async function handleContestAlarm(alarm) {
+  if (!alarm?.name) return;
+  if (alarm.name === CONTEST_REFRESH_ALARM) {
+    await refreshContestsInBackground().catch(() => {});
+    return;
+  }
+  const parsed = parseReminderAlarmName(alarm.name);
+  if (!parsed || !globalThis.ZenithContests) return;
+  const ZC = globalThis.ZenithContests;
+  const { contestReminders } = await getContestSettings();
+  if (!contestReminders || !chrome.notifications) return;
+
+  const stored = await chrome.storage.local.get([ZC.CONTESTS_PREFS_KEY, ZC.CONTESTS_CACHE_KEY]);
+  const prefs = ZC.mergePrefs(stored?.[ZC.CONTESTS_PREFS_KEY]);
+  let entry = prefs.reminders[parsed.contestId];
+  if (!entry) {
+    const cached = stored?.[ZC.CONTESTS_CACHE_KEY]?.contests || [];
+    entry = cached.find((c) => c.id === parsed.contestId);
+  }
+  if (!entry || entry.muted) return;
+
+  const now = Date.now();
+  if (now - entry.startTimeMs > 15 * 60_000) return; // stale wake-up long after start
+
+  const platformName = ZC.PLATFORM_MAP[entry.platform]?.name || entry.platform;
+  const minsLeft = Math.max(0, Math.round((entry.startTimeMs - now) / 60_000));
+  const title = parsed.kind === "start" || minsLeft <= 1
+    ? `${entry.name} is starting now!`
+    : `${entry.name} starts in ${minsLeft} min`;
+  const startStr = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(entry.startTimeMs);
+  const durStr = ZC.formatDuration(Math.round(((entry.endTimeMs || entry.startTimeMs + 7200_000) - entry.startTimeMs) / 1000));
+  const message = `${platformName} · ${startStr} (${durStr}). Click to open contest.`;
+  const notifId = `zenith-contest:${entry.id}:${parsed.kind}:${now}`;
+
+  try {
+    await storeNotificationUrl(notifId, entry.url);
+    chrome.notifications.create(notifId, {
+      type: "basic",
+      iconUrl: chrome.runtime.getURL("icons/icon128.png"),
+      title,
+      message
+    });
+  } catch { /* ignore notification errors */ }
+  await syncContestAlarms();
+}
+
+if (typeof chrome !== "undefined") {
+  // Clicking the Zenith icon opens the popup (or Settings if the contest popup is disabled).
+  chrome.action?.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+  chrome.runtime?.onStartup?.addListener(() => { syncCphPolling(); syncActionPopup(); syncContestAlarms(); });
+  chrome.runtime?.onInstalled?.addListener(() => { syncCphPolling(); syncActionPopup(); syncContestAlarms(); });
+  chrome.storage?.onChanged?.addListener((changes, area) => {
+    if (area === "local" && changes[SETTINGS_KEY]) {
+      syncCphPolling();
+      syncActionPopup();
+      syncContestAlarms();
+    }
+    if (area === "local" && globalThis.ZenithContests && changes[globalThis.ZenithContests.CONTESTS_PREFS_KEY]) {
+      syncContestAlarms();
+    }
+  });
+  chrome.alarms?.onAlarm?.addListener((alarm) => { handleContestAlarm(alarm); });
+  chrome.notifications?.onClicked?.addListener(async (notifId) => {
+    try {
+      const stored = await chrome.storage.local.get([NOTIF_URLS_KEY]);
+      const entry = stored?.[NOTIF_URLS_KEY]?.[notifId];
+      if (entry?.url) chrome.tabs.create({ url: entry.url });
+      chrome.notifications.clear(notifId);
+    } catch { /* ignore */ }
+  });
+  if (chrome.storage?.local) {
+    syncCphPolling();
+    syncActionPopup();
+    syncContestAlarms();
+  }
 
   chrome.runtime?.onMessage?.addListener((message, sender, reply) => {
     // Dark mode needs the text of Codeforces' stylesheets, which are served from another address.
@@ -256,6 +491,31 @@ if (typeof chrome !== "undefined") {
       return true;
     }
     if (message?.type === "zenith-open-tracker") { chrome.tabs.create({ url: chrome.runtime.getURL("tracker/tracker.html") }); return false; }
+    if (message?.type === "zenith-contests-refresh") {
+      refreshContestsInBackground()
+        .then((cache) => reply({ ok: true, cache }))
+        .catch((error) => reply({ ok: false, error: String(error) }));
+      return true;
+    }
+    if (message?.type === "zenith-contests-sync-alarms") {
+      syncContestAlarms().then(() => reply({ ok: true }), () => reply({ ok: false }));
+      return true;
+    }
+    if (message?.type === "zenith-contests-test-notif") {
+      const notifId = `zenith-contest-test:${Date.now()}`;
+      try {
+        chrome.notifications.create(notifId, {
+          type: "basic",
+          iconUrl: chrome.runtime.getURL("icons/icon128.png"),
+          title: "CF Infinity contest reminder test",
+          message: "Browser notifications are working! You'll be notified before reminded contests begin."
+        });
+        reply({ ok: true });
+      } catch (error) {
+        reply({ ok: false, error: String(error) });
+      }
+      return false;
+    }
     if (message?.type === "zenith-cph-submit") { handleCphSubmit(message.payload); return false; }
     if (message?.type === "zenith-cph-take-submit") {
       takePendingSubmit(sender?.tab?.id).then((submit) => reply({ submit }), () => reply({ submit: null }));
@@ -267,4 +527,4 @@ if (typeof chrome !== "undefined") {
   });
 }
 
-if (typeof module !== "undefined") module.exports = { send, ports, DEFAULT_PORTS, resolveSubmitTarget, isCodeforcesUrl };
+if (typeof module !== "undefined") module.exports = { send, ports, DEFAULT_PORTS, resolveSubmitTarget, isCodeforcesUrl, parseReminderAlarmName };

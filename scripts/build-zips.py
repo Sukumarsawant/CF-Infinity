@@ -6,7 +6,7 @@ cf-infinity-v0-firefox.zip  Firefox: the manifest as it is in the repo
 import io, json, re, subprocess, sys, zipfile
 from pathlib import Path
 
-FILES = "manifest.json background.js styles.css THIRD_PARTY_NOTICES.md icons settings src tracker".split()
+FILES = "manifest.json background.js styles.css THIRD_PARTY_NOTICES.md icons offscreen popup settings src tracker".split()
 out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 out.mkdir(parents=True, exist_ok=True)
 data = subprocess.run(["git", "archive", "--format=zip", "HEAD", *FILES], capture_output=True, check=True).stdout
@@ -17,7 +17,7 @@ with zipfile.ZipFile(out / "cf-infinity-v0.zip", "w", zipfile.ZIP_DEFLATED) as c
     for name in source.namelist():
         content = source.read(name)
         if name == "manifest.json":
-            text = re.sub(r',\s*"scripts":\s*\[\s*"background\.js"\s*\]', "", content.decode("utf-8"), count=1)
+            text = re.sub(r',\s*"scripts":\s*\[[^\]]*\]', "", content.decode("utf-8"), count=1)
             assert json.loads(text)["background"] == {"service_worker": "background.js"}
             content = text.encode("utf-8")
         chrome.writestr(name, content)

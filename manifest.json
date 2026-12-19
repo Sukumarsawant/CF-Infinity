@@ -12,6 +12,7 @@
   },
   "action": {
     "default_title": "CF Infinity",
+    "default_popup": "popup/popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"
@@ -20,7 +21,9 @@
   "permissions": [
     "storage",
     "unlimitedStorage",
-    "offscreen"
+    "offscreen",
+    "alarms",
+    "notifications"
   ],
   "host_permissions": [
     "https://codeforces.com/*",
@@ -29,7 +32,13 @@
     "http://127.0.0.1/*",
     "https://codeforces.org/*",
     "https://*.codeforces.org/*",
-    "https://*.codeforces.com/*"
+    "https://*.codeforces.com/*",
+    "https://www.codechef.com/api/list/contests/*",
+    "https://leetcode.com/graphql*",
+    "https://atcoder.jp/contests/*",
+    "https://www.hackerearth.com/chrome-extension/events/*",
+    "https://www.hackerrank.com/rest/contests/*",
+    "https://practiceapi.geeksforgeeks.org/api/vr/events/*"
   ],
   "content_scripts": [
     {
@@ -204,6 +213,7 @@
   "background": {
     "service_worker": "background.js",
     "scripts": [
+      "src/contests.js",
       "background.js"
     ]
   },

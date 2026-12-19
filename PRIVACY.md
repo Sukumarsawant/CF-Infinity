@@ -9,12 +9,14 @@ The extension stores these in your browser's local extension storage, on your ow
 - your settings and on/off switches;
 - your friends list (Codeforces handles you add) and your Sharingan handle;
 - code you write in the editor, and your templates;
-- short-lived caches of public Codeforces data (submissions, standings, ratings), so pages load faster.
+- short-lived caches of public Codeforces data (submissions, standings, ratings), so pages load faster;
+- cached upcoming contest schedules, platform filters, and your contest reminder preferences.
 
 None of this is sent to the developer or to any third party. You can clear it at any time by removing the extension or its site data.
 
 ## Who the extension talks to
 - **Codeforces** (codeforces.com and codeforces.org). It reads the pages you open and Codeforces' public API. When you press Run or Submit, your code is sent to Codeforces through your own signed-in session, exactly as if you had used Codeforces' own buttons. Codeforces' privacy policy applies to that.
+- **Public contest schedules.** To populate the upcoming coding contests timeline, the extension fetches public contest listings (with credentials omitted) from Codeforces, CodeChef, LeetCode, AtCoder, HackerEarth, HackerRank, and GeeksforGeeks.
 - **Your own computer.** The optional "Send to editor" and "Submit from editor" features communicate only with a local editor (cph or CP Editor) on localhost.
 
 The extension has no servers, no accounts, no analytics, no ads and no tracking. It does not sell or share data, and it does not use data for anything outside its purpose of improving Codeforces.
@@ -22,7 +24,8 @@ The extension has no servers, no accounts, no analytics, no ads and no tracking.
 ## Permissions
 - `storage` and `unlimitedStorage`: to keep the local data above.
 - `offscreen`: on Chromium, to poll a local editor (cph) on localhost in the background for "Submit from editor".
-- Access to Codeforces sites: to run its features on those pages.
+- `alarms` and `notifications`: to schedule and display local browser notifications before upcoming contests you set reminders for.
+- Access to Codeforces sites and public contest listing endpoints (CodeChef, LeetCode, AtCoder, HackerEarth, HackerRank, GeeksforGeeks): to run features on Codeforces pages and fetch public contest schedules.
 - Access to localhost: only for the optional "Send to editor" and "Submit from editor" features.
 
 ## Changes and contact
