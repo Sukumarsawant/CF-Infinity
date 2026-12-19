@@ -26,7 +26,7 @@ https://github.com/user-attachments/assets/30bbe6a4-776c-48e3-873f-fffc008b1676
 
 > The screenshots on this page use made-up handles and sample data, so nobody's real account is shown.
 
-CF Infinity is a Manifest V3 extension for Chrome, Edge and Firefox (128 or newer). It has no build step and no server of its own: it talks to the public Codeforces API, public contest schedules, and the Codeforces pages you already have open, and keeps its data on your device. Click its toolbar icon to open the upcoming contests timeline popup, with quick access to the friends tracker and settings page.
+CF Infinity is a Manifest V3 extension for Chrome, Edge and Firefox (128 or newer). It has no build step and no server of its own: it talks to the public Codeforces API, public contest schedules, and the Codeforces pages you already have open, and keeps its data on your device. Click its toolbar icon to open the upcoming contests timeline popup, with quick access to platform filters, automatic notifications, and settings.
 
 ## What's inside
 
@@ -180,10 +180,10 @@ CF Infinity runs on Firefox 128 or newer, using `cf-infinity-v0-firefox.zip` fro
 Click the CF Infinity toolbar icon to open the **Upcoming Contests** popup:
 
 - **Multi-platform chronological timeline:** Aggregates live and upcoming contests from **Codeforces**, **CodeChef**, **LeetCode**, **AtCoder**, **HackerEarth**, **HackerRank**, and **GeeksforGeeks**.
-- **Local timezone & live countdowns:** Converts all contest start times automatically to your local time zone (with `Auto`, `12h`, or `24h` clock options) and shows live per-second countdowns until start or end.
-- **Filters & direct links:** Filter by platform (`All`, or toggle any combination), search by name, switch between `All`, `Live`, `Upcoming`, and `Reminded` tabs, and jump straight to contest or registration pages.
-- **Reminders & Google Calendar:** Click **🔔** on any contest for a browser notification before it starts (customizable lead time from 5 to 60 minutes, optional start-time alert, and per-platform auto-reminders), or click **+ Cal** to add it to Google Calendar.
-- **Quick access:** The popup header includes one-click shortcuts to **Friends tracker** and **Settings** (and you can turn off the popup in Settings if you prefer clicking the icon to open Settings directly).
+- **Local timezone & live countdowns:** Converts all contest start times automatically to your local time zone (in 12-hour AM/PM format by default, with a 24-hour option) and shows live per-second countdowns until start or end.
+- **Platform selection & filters:** Choose which platforms appear in the **Platforms** panel (`☰`), filter by `Upcoming`, `Live`, `Reminded`, or `All`, search by name, and jump straight to contest or registration pages.
+- **Automatic reminders & Google Calendar:** Open **Notifications** (`🔔`) to pick which platforms trigger automatic browser notifications and when (`15 minutes before`, `30 minutes before`, `1 hour before`, `1 day before`, or `When contest starts`), optionally mute individual contests on the card, or click **+ Cal** to add a contest to Google Calendar.
+- **Quick access:** The popup header includes a direct shortcut to **Settings** (`⚙`), and you can turn off the popup in Settings if you prefer clicking the icon to open Settings directly.
 
 ## Files
 

@@ -1,5 +1,6 @@
 // CF Infinity toolbar popup: chronological upcoming coding contests timeline,
-// local time conversion, live countdowns, platform filters, Google Calendar links, and reminders.
+// local 12h/24h time conversion, live countdowns, platform selection, Google Calendar links,
+// and automatic multi-timing notifications.
 (() => {
   const ZC = globalThis.ZenithContests;
   const SETTINGS_KEY = "zenith-settings";
@@ -9,9 +10,11 @@
   let prefs = ZC.mergePrefs(null);
   let settings = { contestReminders: true };
   let scope = "upcoming"; // "upcoming" | "live" | "reminded" | "all"
+  let activeView = "timeline"; // "timeline" | "platforms" | "notifications"
   let searchQuery = "";
   let loading = false;
   let lastStructureKey = "";
+  let quickFilterOff = {}; // temporary filter chips within enabled platforms
 
   const storageGet = (keys) => new Promise((resolve) => {
     try { chrome.storage.local.get(keys, (res) => resolve(res || {})); } catch { resolve({}); }
@@ -44,24 +47,26 @@
     } catch { /* ignore */ }
   }
 
-  function hour12Option() {
-    if (prefs.timeFormat === "12h") return true;
-    if (prefs.timeFormat === "24h") return false;
-    return undefined;
+  function isHour12() {
+    return prefs.timeFormat !== "24h";
   }
 
   function formatLocalTime(ms) {
-    const opts = { hour: "numeric", minute: "2-digit" };
-    const h12 = hour12Option();
-    if (h12 !== undefined) opts.hour12 = h12;
-    return new Intl.DateTimeFormat(undefined, opts).format(ms);
+    return new Intl.DateTimeFormat(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: isHour12()
+    }).format(ms);
   }
 
   function formatLocalDateTime(ms) {
-    const opts = { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
-    const h12 = hour12Option();
-    if (h12 !== undefined) opts.hour12 = h12;
-    return new Intl.DateTimeFormat(undefined, opts).format(ms);
+    return new Intl.DateTimeFormat(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: isHour12()
+    }).format(ms);
   }
 
   function localDayKey(ms) {
@@ -76,15 +81,19 @@
     return new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" }).format(ms);
   }
 
+  // Automatic notification check: platform enabled & not muted & at least one timing checked,
+  // OR explicitly opted in via customReminders.
   function isContestReminded(contest) {
-    const r = prefs.reminders[contest.id];
-    if (r) return !r.muted;
-    return false;
+    if (settings.contestReminders === false) return false;
+    if (!prefs.notifyTimings.length) return false;
+    if (prefs.mutedContests[contest.id]) return false;
+    return !!(prefs.notifyPlatforms[contest.platform] || prefs.customReminders[contest.id]);
   }
 
-  function reminderLeadOf(contest) {
-    const r = prefs.reminders[contest.id];
-    return Number(r?.leadMinutes) > 0 ? Number(r.leadMinutes) : prefs.leadMinutes;
+  function activeTimingsLabel() {
+    if (!prefs.notifyTimings.length) return "none";
+    const byMin = new Map(ZC.NOTIFY_TIMINGS.map((t) => [t.minutes, t.short]));
+    return prefs.notifyTimings.map((m) => byMin.get(m) || `${m}m`).join(", ");
   }
 
   async function savePrefs(nextPrefs) {
@@ -93,51 +102,77 @@
     sendRuntimeMessage({ type: "zenith-contests-sync-alarms" });
   }
 
-  async function toggleReminder(contest) {
-    const next = { ...prefs, reminders: { ...prefs.reminders } };
-    const existing = next.reminders[contest.id];
-    const isAuto = next.autoRemind.includes(contest.platform);
-    if (existing && !existing.muted) {
-      if (isAuto) next.reminders[contest.id] = { ...existing, muted: true };
-      else delete next.reminders[contest.id];
+  async function saveEnableNotifications(enabled) {
+    const stored = await storageGet([SETTINGS_KEY]);
+    const nextSettings = { ...(stored[SETTINGS_KEY] || {}), contestReminders: !!enabled };
+    settings = { ...settings, ...nextSettings };
+    await storageSet({ [SETTINGS_KEY]: nextSettings });
+    sendRuntimeMessage({ type: "zenith-contests-sync-alarms" });
+  }
+
+  async function toggleContestMute(contest) {
+    const next = {
+      ...prefs,
+      mutedContests: { ...prefs.mutedContests },
+      customReminders: { ...prefs.customReminders }
+    };
+    const currentlyActive = !next.mutedContests[contest.id]
+      && !!(next.notifyPlatforms[contest.platform] || next.customReminders[contest.id]);
+
+    if (currentlyActive) {
+      if (next.notifyPlatforms[contest.platform]) {
+        next.mutedContests[contest.id] = contest.endTimeMs;
+      }
+      delete next.customReminders[contest.id];
     } else {
-      next.reminders[contest.id] = {
-        id: contest.id,
-        name: contest.name,
-        platform: contest.platform,
-        url: contest.url,
-        registerUrl: contest.registerUrl,
-        startTimeMs: contest.startTimeMs,
-        endTimeMs: contest.endTimeMs,
-        leadMinutes: prefs.leadMinutes,
-        muted: false
-      };
+      delete next.mutedContests[contest.id];
+      if (!next.notifyPlatforms[contest.platform]) {
+        next.customReminders[contest.id] = contest;
+      }
     }
     await savePrefs(next);
     renderTimeline(true);
   }
 
+  function setView(view) {
+    activeView = activeView === view ? "timeline" : view;
+    $("timeline").hidden = activeView !== "timeline";
+    $("timeline-controls").hidden = activeView !== "timeline";
+    $("platforms-panel").hidden = activeView !== "platforms";
+    $("notifications-panel").hidden = activeView !== "notifications";
+
+    $("btn-platforms").classList.toggle("active", activeView === "platforms");
+    $("btn-platforms").setAttribute("aria-expanded", String(activeView === "platforms"));
+    $("btn-notifications").classList.toggle("active", activeView === "notifications");
+    $("btn-notifications").setAttribute("aria-expanded", String(activeView === "notifications"));
+
+    if (activeView === "platforms") renderPlatformsPanel();
+    else if (activeView === "notifications") renderNotificationsPanel();
+  }
+
   function renderPlatformFilters() {
     const bar = $("platform-filters");
-    const allEnabled = ZC.PLATFORMS.every((p) => prefs.platforms[p.id]);
+    const enabledPlatforms = ZC.PLATFORMS.filter((p) => prefs.platforms[p.id]);
+    const anyQuickOff = enabledPlatforms.some((p) => quickFilterOff[p.id]);
+
     const allChip = document.createElement("button");
     allChip.type = "button";
-    allChip.className = `plat-chip${allEnabled ? " active" : ""}`;
+    allChip.className = `plat-chip${!anyQuickOff ? " active" : ""}`;
     allChip.textContent = "All";
-    allChip.title = allEnabled ? "All platforms shown" : "Show all platforms";
-    allChip.addEventListener("click", async () => {
-      const platforms = Object.fromEntries(ZC.PLATFORMS.map((p) => [p.id, true]));
-      await savePrefs({ ...prefs, platforms });
+    allChip.title = "Show all enabled platforms";
+    allChip.addEventListener("click", () => {
+      quickFilterOff = {};
       renderPlatformFilters();
       renderTimeline(true);
     });
 
-    const chips = ZC.PLATFORMS.map((p) => {
+    const chips = enabledPlatforms.map((p) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `plat-chip${prefs.platforms[p.id] ? " active" : ""}`;
+      const isOn = !quickFilterOff[p.id];
+      btn.className = `plat-chip${isOn ? " active" : ""}`;
       btn.style.setProperty("--plat-color", p.color);
-      btn.title = cache.errors?.[p.id] ? `${p.name} (${cache.errors[p.id]})` : `Toggle ${p.name}`;
+      btn.title = cache.errors?.[p.id] ? `${p.name} (${cache.errors[p.id]})` : `Filter ${p.name}`;
 
       const dot = document.createElement("span");
       dot.className = "plat-dot";
@@ -152,13 +187,11 @@
         btn.append(err);
       }
 
-      btn.addEventListener("click", async () => {
-        const nextPlatforms = { ...prefs.platforms, [p.id]: !prefs.platforms[p.id] };
-        // If user clicks off the only enabled platform, switch back to All.
-        if (!Object.values(nextPlatforms).some(Boolean)) {
-          for (const item of ZC.PLATFORMS) nextPlatforms[item.id] = true;
+      btn.addEventListener("click", () => {
+        quickFilterOff[p.id] = !quickFilterOff[p.id];
+        if (enabledPlatforms.every((item) => quickFilterOff[item.id])) {
+          quickFilterOff = {};
         }
-        await savePrefs({ ...prefs, platforms: nextPlatforms });
         renderPlatformFilters();
         renderTimeline(true);
       });
@@ -168,35 +201,103 @@
     bar.replaceChildren(allChip, ...chips);
   }
 
-  function renderPrefsDrawer() {
-    $("lead-select").value = String(prefs.leadMinutes);
-    $("time-format").value = prefs.timeFormat;
-    $("notify-start").checked = !!prefs.notifyAtStart;
-    $("notif-paused").hidden = settings.contestReminders !== false;
+  function renderPlatformsPanel() {
+    const list = $("platforms-list");
+    const rows = ZC.PLATFORMS.map((p) => {
+      const label = document.createElement("label");
+      label.className = "option-card";
 
-    const autoSet = new Set(prefs.autoRemind);
-    const chips = ZC.PLATFORMS.map((p) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `plat-chip${autoSet.has(p.id) ? " active" : ""}`;
-      btn.style.setProperty("--plat-color", p.color);
+      const left = document.createElement("span");
+      left.className = "option-left";
       const dot = document.createElement("span");
       dot.className = "plat-dot";
-      const label = document.createElement("span");
-      label.textContent = p.short;
-      btn.title = `Auto-remind before ${p.name} contests`;
-      btn.append(dot, label);
-      btn.addEventListener("click", async () => {
-        const nextSet = new Set(prefs.autoRemind);
-        if (nextSet.has(p.id)) nextSet.delete(p.id);
-        else nextSet.add(p.id);
-        await savePrefs({ ...prefs, autoRemind: [...nextSet] });
-        renderPrefsDrawer();
+      dot.style.background = p.color;
+      const name = document.createElement("span");
+      name.className = "option-title";
+      name.textContent = p.name;
+      left.append(dot, name);
+
+      const toggle = document.createElement("input");
+      toggle.type = "checkbox";
+      toggle.className = "toggle-switch";
+      toggle.checked = !!prefs.platforms[p.id];
+      toggle.addEventListener("change", async () => {
+        const nextPlatforms = { ...prefs.platforms, [p.id]: toggle.checked };
+        if (!Object.values(nextPlatforms).some(Boolean)) {
+          toggle.checked = true;
+          return;
+        }
+        delete quickFilterOff[p.id];
+        await savePrefs({ ...prefs, platforms: nextPlatforms });
+        renderPlatformFilters();
         renderTimeline(true);
       });
-      return btn;
+
+      label.append(left, toggle);
+      return label;
     });
-    $("auto-platforms").replaceChildren(...chips);
+    list.replaceChildren(...rows);
+  }
+
+  function renderNotificationsPanel() {
+    $("enable-notifs").checked = settings.contestReminders !== false;
+    $("time-format").value = prefs.timeFormat;
+
+    const timingRows = ZC.NOTIFY_TIMINGS.map((t) => {
+      const label = document.createElement("label");
+      label.className = "option-card";
+
+      const text = document.createElement("span");
+      text.className = "option-title";
+      text.textContent = t.label;
+
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.className = "check-box";
+      box.checked = prefs.notifyTimings.includes(t.minutes);
+      box.addEventListener("change", async () => {
+        const set = new Set(prefs.notifyTimings);
+        if (box.checked) set.add(t.minutes);
+        else set.delete(t.minutes);
+        await savePrefs({ ...prefs, notifyTimings: [...set] });
+        renderTimeline(true);
+      });
+
+      label.append(text, box);
+      return label;
+    });
+    $("timing-list").replaceChildren(...timingRows);
+
+    const platRows = ZC.PLATFORMS.map((p) => {
+      const label = document.createElement("label");
+      label.className = "option-card";
+
+      const left = document.createElement("span");
+      left.className = "option-left";
+      const dot = document.createElement("span");
+      dot.className = "plat-dot";
+      dot.style.background = p.color;
+      const name = document.createElement("span");
+      name.className = "option-title";
+      name.textContent = p.name;
+      left.append(dot, name);
+
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.className = "check-box";
+      box.checked = !!prefs.notifyPlatforms[p.id];
+      box.addEventListener("change", async () => {
+        await savePrefs({
+          ...prefs,
+          notifyPlatforms: { ...prefs.notifyPlatforms, [p.id]: box.checked }
+        });
+        renderTimeline(true);
+      });
+
+      label.append(left, box);
+      return label;
+    });
+    $("notify-platforms-list").replaceChildren(...platRows);
   }
 
   function createContestCard(contest, nowMs) {
@@ -281,12 +382,15 @@
       const bell = document.createElement("button");
       bell.type = "button";
       bell.className = `act-btn bell${reminded ? " reminded" : ""}`;
-      const lead = reminderLeadOf(contest);
-      bell.textContent = reminded ? `🔔 ${lead}m` : "🔔";
-      bell.title = reminded
-        ? `Reminder set (${lead} min before start) — click to remove`
-        : `Remind me ${prefs.leadMinutes} min before start`;
-      bell.addEventListener("click", () => toggleReminder(contest));
+      bell.textContent = reminded ? "🔔" : "🔕";
+      bell.title = settings.contestReminders === false
+        ? "Notifications are disabled (open 🔔 Notifications to enable)"
+        : !prefs.notifyTimings.length
+          ? "No notification timing selected (open 🔔 Notifications)"
+          : reminded
+            ? `Auto-notify scheduled (${activeTimingsLabel()}) — click to mute this contest`
+            : "Muted / platform notifications off — click to notify for this contest";
+      bell.addEventListener("click", () => toggleContestMute(contest));
       actions.append(bell);
     }
 
@@ -315,7 +419,7 @@
     const allContests = (cache.contests || []).filter((c) => c.endTimeMs > nowMs);
 
     const platformFiltered = allContests.filter((c) => {
-      if (!prefs.platforms[c.platform]) return false;
+      if (!prefs.platforms[c.platform] || quickFilterOff[c.platform]) return false;
       if (q) {
         const platName = (ZC.PLATFORM_MAP[c.platform]?.name || c.platform).toLowerCase();
         if (!c.name.toLowerCase().includes(q) && !platName.includes(q)) return false;
@@ -331,9 +435,9 @@
     let visible = platformFiltered;
     if (scope === "live") visible = liveAll;
     else if (scope === "upcoming") visible = platformFiltered.filter((c) => c.startTimeMs > nowMs);
-    else if (scope === "reminded") visible = platformFiltered.filter((c) => isContestReminded(c));
+    else if (scope === "reminded") visible = platformFiltered.filter((c) => c.startTimeMs > nowMs && isContestReminded(c));
 
-    const structureKey = `${scope}|${prefs.timeFormat}|${visible.map((c) => `${c.id}:${c.startTimeMs <= nowMs ? "L" : "U"}:${isContestReminded(c) ? 1 : 0}:${reminderLeadOf(c)}`).join(",")}`;
+    const structureKey = `${scope}|${prefs.timeFormat}|${settings.contestReminders}|${prefs.notifyTimings.join(",")}|${visible.map((c) => `${c.id}:${c.startTimeMs <= nowMs ? "L" : "U"}:${isContestReminded(c) ? 1 : 0}`).join(",")}`;
     if (!force && structureKey === lastStructureKey) return;
     lastStructureKey = structureKey;
 
@@ -342,8 +446,8 @@
       const box = document.createElement("div");
       box.className = "state-box";
       if (loading && !allContests.length) box.textContent = "Loading upcoming contests…";
-      else if (scope === "reminded") box.textContent = "No reminded contests yet. Click 🔔 on any upcoming contest to get notified.";
-      else if (scope === "live") box.textContent = "No live contests right now for your selected filters.";
+      else if (scope === "reminded") box.textContent = "No contests scheduled for notifications. Check your 🔔 Notifications settings.";
+      else if (scope === "live") box.textContent = "No live contests right now for your selected platforms.";
       else box.textContent = "No upcoming contests match the current filters.";
       container.replaceChildren(box);
       updateFooter(allContests.length, visible.length);
@@ -455,45 +559,31 @@
     if (stored[SETTINGS_KEY]) settings = { ...settings, ...stored[SETTINGS_KEY] };
 
     renderPlatformFilters();
-    renderPrefsDrawer();
     renderTimeline(true);
 
     // Wire header actions
     $("btn-refresh").addEventListener("click", refreshContests);
-    $("btn-remind-prefs").addEventListener("click", () => {
-      const drawer = $("prefs-drawer");
-      const open = drawer.hidden;
-      drawer.hidden = !open;
-      $("btn-remind-prefs").classList.toggle("active", open);
-      $("btn-remind-prefs").setAttribute("aria-expanded", String(open));
-    });
-    $("btn-tracker").addEventListener("click", () => {
-      chrome.tabs.create({ url: chrome.runtime.getURL("tracker/tracker.html") });
-    });
-    const openSettings = (e) => {
-      e?.preventDefault();
-      chrome.runtime.openOptionsPage();
-    };
-    $("btn-settings").addEventListener("click", openSettings);
-    $("open-settings-link").addEventListener("click", openSettings);
+    $("btn-platforms").addEventListener("click", () => setView("platforms"));
+    $("btn-notifications").addEventListener("click", () => setView("notifications"));
+    $("btn-settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
+    for (const btn of document.querySelectorAll(".close-panel")) {
+      btn.addEventListener("click", () => setView("timeline"));
+    }
 
-    // Wire reminder preferences
-    $("lead-select").addEventListener("change", async (e) => {
-      await savePrefs({ ...prefs, leadMinutes: Number(e.target.value) });
+    // Wire notifications panel controls
+    $("enable-notifs").addEventListener("change", async (e) => {
+      await saveEnableNotifications(e.target.checked);
       renderTimeline(true);
     });
     $("time-format").addEventListener("change", async (e) => {
       await savePrefs({ ...prefs, timeFormat: e.target.value });
       renderTimeline(true);
     });
-    $("notify-start").addEventListener("change", async (e) => {
-      await savePrefs({ ...prefs, notifyAtStart: e.target.checked });
-    });
     $("btn-test-notif").addEventListener("click", async () => {
       const btn = $("btn-test-notif");
       const res = await sendRuntimeMessage({ type: "zenith-contests-test-notif" });
       btn.textContent = res?.ok ? "Sent!" : "Failed";
-      setTimeout(() => { btn.textContent = "Test"; }, 1800);
+      setTimeout(() => { btn.textContent = "Test notification"; }, 1800);
     });
 
     // Wire search & scope tabs
@@ -520,12 +610,14 @@
       if (changes[ZC.CONTESTS_PREFS_KEY]?.newValue) {
         prefs = ZC.mergePrefs(changes[ZC.CONTESTS_PREFS_KEY].newValue);
         renderPlatformFilters();
-        renderPrefsDrawer();
+        if (activeView === "platforms") renderPlatformsPanel();
+        if (activeView === "notifications") renderNotificationsPanel();
         renderTimeline(true);
       }
       if (changes[SETTINGS_KEY]?.newValue) {
         settings = { ...settings, ...changes[SETTINGS_KEY].newValue };
-        renderPrefsDrawer();
+        if (activeView === "notifications") renderNotificationsPanel();
+        renderTimeline(true);
       }
     });
 

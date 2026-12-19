@@ -17,25 +17,52 @@
   const CACHE_TTL_MS = 15 * 60_000;
   const FETCH_TIMEOUT_MS = 10_000;
 
+  const NOTIFY_TIMINGS = [
+    { minutes: 15, label: "15 minutes before", short: "15m" },
+    { minutes: 30, label: "30 minutes before", short: "30m" },
+    { minutes: 60, label: "1 hour before", short: "1h" },
+    { minutes: 1440, label: "1 day before", short: "1d" },
+    { minutes: 0, label: "When contest starts", short: "Start" }
+  ];
+
   const DEFAULT_PREFS = {
     platforms: Object.fromEntries(PLATFORMS.map((p) => [p.id, true])),
-    leadMinutes: 15,
-    notifyAtStart: false,
-    autoRemind: [],
-    reminders: {},
-    timeFormat: "auto"
+    notifyPlatforms: Object.fromEntries(PLATFORMS.map((p) => [p.id, true])),
+    notifyTimings: [15],
+    mutedContests: {},
+    customReminders: {},
+    timeFormat: "12h"
   };
 
   function mergePrefs(saved) {
     const src = saved && typeof saved === "object" ? saved : {};
+    const validTimings = new Set(NOTIFY_TIMINGS.map((t) => t.minutes));
+    let notifyTimings = Array.isArray(src.notifyTimings)
+      ? [...new Set(src.notifyTimings.map(Number).filter((m) => validTimings.has(m)))]
+      : null;
+    if (!notifyTimings) {
+      notifyTimings = [...DEFAULT_PREFS.notifyTimings];
+    }
+    notifyTimings.sort((a, b) => b - a);
     return {
       platforms: { ...DEFAULT_PREFS.platforms, ...(src.platforms || {}) },
-      leadMinutes: Number.isFinite(Number(src.leadMinutes)) && Number(src.leadMinutes) > 0 ? Number(src.leadMinutes) : DEFAULT_PREFS.leadMinutes,
-      notifyAtStart: !!src.notifyAtStart,
-      autoRemind: Array.isArray(src.autoRemind) ? src.autoRemind.filter((id) => PLATFORM_MAP[id]) : [],
-      reminders: src.reminders && typeof src.reminders === "object" ? { ...src.reminders } : {},
-      timeFormat: src.timeFormat === "12h" || src.timeFormat === "24h" ? src.timeFormat : "auto"
+      notifyPlatforms: { ...DEFAULT_PREFS.notifyPlatforms, ...(src.notifyPlatforms || {}) },
+      notifyTimings,
+      mutedContests: src.mutedContests && typeof src.mutedContests === "object" ? { ...src.mutedContests } : {},
+      customReminders: src.customReminders && typeof src.customReminders === "object" ? { ...src.customReminders } : {},
+      timeFormat: src.timeFormat === "24h" ? "24h" : "12h"
     };
+  }
+
+  function formatLeadLabel(minutes) {
+    const m = Number(minutes);
+    if (m <= 0) return "now";
+    if (m === 1440) return "1 day";
+    if (m % 60 === 0) {
+      const h = m / 60;
+      return h === 1 ? "1 hour" : `${h} hours`;
+    }
+    return m === 1 ? "1 minute" : `${m} minutes`;
   }
 
   function sanitizeUrl(raw, base) {
@@ -423,11 +450,13 @@
   const api = {
     PLATFORMS,
     PLATFORM_MAP,
+    NOTIFY_TIMINGS,
     CONTESTS_CACHE_KEY,
     CONTESTS_PREFS_KEY,
     CACHE_TTL_MS,
     DEFAULT_PREFS,
     mergePrefs,
+    formatLeadLabel,
     sanitizeUrl,
     decodeHtmlEntities,
     parseTimestampMs,
