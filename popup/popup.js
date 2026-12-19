@@ -14,7 +14,7 @@
   let searchQuery = "";
   let loading = false;
   let lastStructureKey = "";
-  let quickFilterOff = {}; // temporary filter chips within enabled platforms
+  let selectedPlatform = null; // null = show all enabled platforms; or a single platform id
 
   const storageGet = (keys) => new Promise((resolve) => {
     try { chrome.storage.local.get(keys, (res) => resolve(res || {})); } catch { resolve({}); }
@@ -153,15 +153,15 @@
   function renderPlatformFilters() {
     const bar = $("platform-filters");
     const enabledPlatforms = ZC.PLATFORMS.filter((p) => prefs.platforms[p.id]);
-    const anyQuickOff = enabledPlatforms.some((p) => quickFilterOff[p.id]);
+    if (selectedPlatform && !prefs.platforms[selectedPlatform]) selectedPlatform = null;
 
     const allChip = document.createElement("button");
     allChip.type = "button";
-    allChip.className = `plat-chip${!anyQuickOff ? " active" : ""}`;
+    allChip.className = `plat-chip${selectedPlatform === null ? " active" : ""}`;
     allChip.textContent = "All";
     allChip.title = "Show all enabled platforms";
     allChip.addEventListener("click", () => {
-      quickFilterOff = {};
+      selectedPlatform = null;
       renderPlatformFilters();
       renderTimeline(true);
     });
@@ -169,10 +169,12 @@
     const chips = enabledPlatforms.map((p) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      const isOn = !quickFilterOff[p.id];
-      btn.className = `plat-chip${isOn ? " active" : ""}`;
+      const isSelected = selectedPlatform === p.id;
+      btn.className = `plat-chip${isSelected ? " active" : ""}`;
       btn.style.setProperty("--plat-color", p.color);
-      btn.title = cache.errors?.[p.id] ? `${p.name} (${cache.errors[p.id]})` : `Filter ${p.name}`;
+      btn.title = cache.errors?.[p.id]
+        ? `${p.name} (${cache.errors[p.id]})`
+        : isSelected ? `Showing only ${p.name} — click to show all` : `Show only ${p.name}`;
 
       const dot = document.createElement("span");
       dot.className = "plat-dot";
@@ -188,10 +190,7 @@
       }
 
       btn.addEventListener("click", () => {
-        quickFilterOff[p.id] = !quickFilterOff[p.id];
-        if (enabledPlatforms.every((item) => quickFilterOff[item.id])) {
-          quickFilterOff = {};
-        }
+        selectedPlatform = selectedPlatform === p.id ? null : p.id;
         renderPlatformFilters();
         renderTimeline(true);
       });
@@ -227,7 +226,7 @@
           toggle.checked = true;
           return;
         }
-        delete quickFilterOff[p.id];
+        if (selectedPlatform === p.id && !toggle.checked) selectedPlatform = null;
         await savePrefs({ ...prefs, platforms: nextPlatforms });
         renderPlatformFilters();
         renderTimeline(true);
@@ -419,7 +418,8 @@
     const allContests = (cache.contests || []).filter((c) => c.endTimeMs > nowMs);
 
     const platformFiltered = allContests.filter((c) => {
-      if (!prefs.platforms[c.platform] || quickFilterOff[c.platform]) return false;
+      if (!prefs.platforms[c.platform]) return false;
+      if (selectedPlatform && c.platform !== selectedPlatform) return false;
       if (q) {
         const platName = (ZC.PLATFORM_MAP[c.platform]?.name || c.platform).toLowerCase();
         if (!c.name.toLowerCase().includes(q) && !platName.includes(q)) return false;
