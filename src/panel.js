@@ -382,8 +382,8 @@
   // Feature switches, set on the Zenith settings page. Every feature is on by default.
   Z.SETTINGS_KEY = "zenith-settings";
   Z.SETTINGS_DEFAULTS = {
-    contestPopup: true, // show upcoming contests popup when clicking the extension icon
-    contestReminders: true, // send browser notifications for scheduled contest reminders
+    toolbarIcon: "full", // "full" opens the full Settings page, "popup" opens the quick popup
+    contestReminders: false, // send browser notifications for scheduled contest reminders (off until enabled)
     liveGraph: true, // live rating graph on the contest page
     standingsPerf: true, // Π column
     standingsDelta: true, // Δ column

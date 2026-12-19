@@ -2,13 +2,13 @@
 // Works in Chrome MV3 service workers, Firefox MV3 background scripts, popup pages, and Node tests.
 ((root) => {
   const PLATFORMS = [
-    { id: "codeforces", name: "Codeforces", short: "CF", color: "#1f8acb", home: "https://codeforces.com/contests" },
-    { id: "codechef", name: "CodeChef", short: "CC", color: "#8c5a32", home: "https://www.codechef.com/contests" },
-    { id: "leetcode", name: "LeetCode", short: "LC", color: "#e59400", home: "https://leetcode.com/contest/" },
-    { id: "atcoder", name: "AtCoder", short: "AC", color: "#3b4252", home: "https://atcoder.jp/contests/" },
-    { id: "hackerearth", name: "HackerEarth", short: "HE", color: "#3e4b8a", home: "https://www.hackerearth.com/challenges/" },
-    { id: "hackerrank", name: "HackerRank", short: "HR", color: "#0ea854", home: "https://www.hackerrank.com/contests" },
-    { id: "geeksforgeeks", name: "GeeksforGeeks", short: "GFG", color: "#2f8d46", home: "https://practice.geeksforgeeks.org/events" }
+    { id: "codeforces", name: "Codeforces", short: "CF", color: "#1f8acb", home: "https://codeforces.com/contests", permissionOrigin: null },
+    { id: "codechef", name: "CodeChef", short: "CC", color: "#8c5a32", home: "https://www.codechef.com/contests", permissionOrigin: "https://www.codechef.com/api/list/contests/*" },
+    { id: "leetcode", name: "LeetCode", short: "LC", color: "#e59400", home: "https://leetcode.com/contest/", permissionOrigin: "https://leetcode.com/graphql*" },
+    { id: "atcoder", name: "AtCoder", short: "AC", color: "#3b4252", home: "https://atcoder.jp/contests/", permissionOrigin: "https://atcoder.jp/contests/*" },
+    { id: "hackerearth", name: "HackerEarth", short: "HE", color: "#3e4b8a", home: "https://www.hackerearth.com/challenges/", permissionOrigin: "https://www.hackerearth.com/chrome-extension/events/*" },
+    { id: "hackerrank", name: "HackerRank", short: "HR", color: "#0ea854", home: "https://www.hackerrank.com/contests", permissionOrigin: "https://www.hackerrank.com/rest/contests/*" },
+    { id: "geeksforgeeks", name: "GeeksforGeeks", short: "GFG", color: "#2f8d46", home: "https://practice.geeksforgeeks.org/events", permissionOrigin: "https://practiceapi.geeksforgeeks.org/api/vr/events/*" }
   ];
 
   const PLATFORM_MAP = Object.fromEntries(PLATFORMS.map((p) => [p.id, p]));
@@ -26,8 +26,8 @@
   ];
 
   const DEFAULT_PREFS = {
-    platforms: Object.fromEntries(PLATFORMS.map((p) => [p.id, true])),
-    notifyPlatforms: Object.fromEntries(PLATFORMS.map((p) => [p.id, true])),
+    platforms: Object.fromEntries(PLATFORMS.map((p) => [p.id, p.id === "codeforces"])),
+    notifyPlatforms: Object.fromEntries(PLATFORMS.map((p) => [p.id, p.id === "codeforces"])),
     notifyTimings: [15],
     mutedContests: {},
     customReminders: {},

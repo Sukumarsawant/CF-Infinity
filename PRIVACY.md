@@ -16,7 +16,7 @@ None of this is sent to the developer or to any third party. You can clear it at
 
 ## Who the extension talks to
 - **Codeforces** (codeforces.com and codeforces.org). It reads the pages you open and Codeforces' public API. When you press Run or Submit, your code is sent to Codeforces through your own signed-in session, exactly as if you had used Codeforces' own buttons. Codeforces' privacy policy applies to that.
-- **Public contest schedules.** To populate the upcoming coding contests timeline, the extension fetches public contest listings (with credentials omitted) from Codeforces, CodeChef, LeetCode, AtCoder, HackerEarth, HackerRank, and GeeksforGeeks.
+- **Public contest schedules.** Codeforces contests are fetched from Codeforces' public API. If you explicitly opt in to other platforms (CodeChef, LeetCode, AtCoder, HackerEarth, HackerRank, GeeksforGeeks), the extension requests access only to each enabled site's public contest schedule endpoint with credentials omitted.
 - **Your own computer.** The optional "Send to editor" and "Submit from editor" features communicate only with a local editor (cph or CP Editor) on localhost.
 
 The extension has no servers, no accounts, no analytics, no ads and no tracking. It does not sell or share data, and it does not use data for anything outside its purpose of improving Codeforces.
@@ -24,8 +24,10 @@ The extension has no servers, no accounts, no analytics, no ads and no tracking.
 ## Permissions
 - `storage` and `unlimitedStorage`: to keep the local data above.
 - `offscreen`: on Chromium, to poll a local editor (cph) on localhost in the background for "Submit from editor".
-- `alarms` and `notifications`: to schedule and display local browser notifications before upcoming contests you set reminders for.
-- Access to Codeforces sites and public contest listing endpoints (CodeChef, LeetCode, AtCoder, HackerEarth, HackerRank, GeeksforGeeks): to run features on Codeforces pages and fetch public contest schedules.
+- `alarms`: to schedule local contest reminder timers when you opt in to alerts.
+- `notifications` (optional): requested only if you turn on contest reminder alerts.
+- Access to Codeforces sites: to run its features on those pages and read Codeforces' contest list.
+- Optional access to other contest sites (`www.codechef.com`, `leetcode.com`, `atcoder.jp`, `www.hackerearth.com`, `www.hackerrank.com`, `practiceapi.geeksforgeeks.org`): each host permission is requested individually only when you turn that platform on.
 - Access to localhost: only for the optional "Send to editor" and "Submit from editor" features.
 
 ## Changes and contact

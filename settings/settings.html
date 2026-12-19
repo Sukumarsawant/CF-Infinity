@@ -25,8 +25,14 @@
   <main>
     <section>
       <h2><span class="ic">📅</span>Contests<button type="button" class="all">All on</button></h2>
-      <label><input type="checkbox" data-key="contestPopup"><span><b>Contest timeline popup <em class="beta">New</em></b><small>Show upcoming coding contests when clicking the CF Infinity toolbar icon. Turning this off opens Settings directly.</small></span></label>
-      <label><input type="checkbox" data-key="contestReminders"><span><b>Contest reminder notifications <em class="beta">New</em></b><small>Send browser notifications before reminded contests begin.</small></span></label>
+      <div class="choice-row" data-choice-key="toolbarIcon">
+        <span><b>Toolbar icon <em class="beta">New</em></b><small>What clicking the CF Infinity icon opens: the full settings page or the quick contest popup.</small></span>
+        <div class="seg" role="radiogroup" aria-label="Toolbar icon">
+          <button type="button" role="radio" data-value="full">Full page</button>
+          <button type="button" role="radio" data-value="popup">Quick popup</button>
+        </div>
+      </div>
+      <label><input type="checkbox" data-key="contestReminders"><span><b>Contest reminder notifications <em class="beta">New</em></b><small>Off by default. Browser alerts before contests begin (requests notification permission when turned on).</small></span></label>
     </section>
     <section>
       <h2><span class="ic">🌙</span>Look<button type="button" class="all">All on</button></h2>

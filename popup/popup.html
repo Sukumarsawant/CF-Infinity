@@ -3,87 +3,104 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CF Infinity — Contests</title>
+  <title>CF Infinity</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <header>
-    <div class="head-top">
+    <div class="brand-row">
       <div class="brand">
-        <img src="../icons/icon32.png" width="22" height="22" alt="">
-        <div>
-          <h1>Contests</h1>
-          <span id="tz-pill" class="tz-pill" title="">Local time</span>
-        </div>
+        <img src="../icons/logo.png" width="26" height="26" alt="">
+        <span class="brand-name">CF Infinity</span>
+        <span id="version" class="pill"></span>
       </div>
-      <div class="head-actions">
-        <button id="btn-refresh" class="icon-btn" type="button" title="Refresh contests" aria-label="Refresh contests">↻</button>
-        <button id="btn-platforms" class="icon-btn" type="button" title="Select platforms" aria-label="Platforms" aria-expanded="false">☰</button>
-        <button id="btn-notifications" class="icon-btn" type="button" title="Notification preferences" aria-label="Notifications" aria-expanded="false">🔔</button>
-        <button id="btn-settings" class="icon-btn" type="button" title="CF Infinity settings" aria-label="Open settings">⚙</button>
-      </div>
+      <button id="btn-full-page" class="settings-btn" type="button" title="Open the full Settings page">Full page</button>
     </div>
 
-    <div id="timeline-controls">
-      <div class="controls-row">
-        <input id="search" type="search" placeholder="Search contests…" autocomplete="off" spellcheck="false">
-        <div class="scope-tabs" role="tablist" aria-label="Contest status filter">
-          <button type="button" class="scope-btn active" data-scope="upcoming">Upcoming</button>
-          <button type="button" class="scope-btn" data-scope="live">Live <span id="live-count" class="count-badge" hidden>0</span></button>
-          <button type="button" class="scope-btn" data-scope="reminded">Reminded</button>
-          <button type="button" class="scope-btn" data-scope="all">All</button>
-        </div>
-      </div>
-      <div id="platform-filters" class="platform-bar" aria-label="Platform filters"></div>
-    </div>
+    <nav class="toolkit-bar" aria-label="CF Infinity quick tools">
+      <button id="btn-dark" class="tool-pill" type="button" title="Toggle dark mode on Codeforces">☾ Dark mode</button>
+      <button id="btn-friends" class="tool-pill" type="button" title="Open Friends tracker">Friends</button>
+      <button id="btn-settings" class="tool-pill" type="button" title="Open CF Infinity settings">⚙ Settings</button>
+    </nav>
   </header>
 
+  <div id="contests-head" class="section-bar">
+    <div class="section-title">
+      <h2>Upcoming contests</h2>
+      <span id="tz-pill" class="tz-pill" title="">Local time</span>
+    </div>
+    <div class="section-actions">
+      <button id="btn-refresh" class="mini-btn" type="button" title="Refresh contest list" aria-label="Refresh contest list">↻</button>
+      <button id="btn-platforms" class="mini-btn" type="button" aria-expanded="false">Platforms</button>
+      <button id="btn-alerts" class="mini-btn" type="button" aria-expanded="false">Alerts</button>
+    </div>
+  </div>
+
+  <div id="timeline-controls" class="controls-wrap">
+    <div class="controls-row">
+      <input id="search" type="search" placeholder="Filter contests…" autocomplete="off" spellcheck="false">
+      <div class="scope-tabs" role="tablist" aria-label="Contest filter">
+        <button type="button" class="scope-btn active" data-scope="upcoming">Upcoming</button>
+        <button type="button" class="scope-btn" data-scope="live">Live <span id="live-count" class="count-badge" hidden>0</span></button>
+        <button type="button" class="scope-btn" data-scope="all">All</button>
+      </div>
+    </div>
+    <div id="platform-filters" class="platform-bar" aria-label="Filter by platform"></div>
+  </div>
+
   <main id="timeline">
-    <div id="loading" class="state-box">Loading upcoming contests…</div>
+    <div id="loading" class="state-box">Loading contests…</div>
   </main>
 
   <section id="platforms-panel" class="sub-panel" hidden>
     <div class="sub-head">
-      <h2>Platforms</h2>
-      <button type="button" class="icon-btn close-panel" aria-label="Close platforms">✕</button>
+      <div>
+        <h3>Contest platforms</h3>
+        <p class="sub-desc">Codeforces is built in. Other sites request read-only schedule access when enabled.</p>
+      </div>
+      <button type="button" class="done-btn close-panel">Done</button>
     </div>
-    <p class="sub-desc">Choose which coding platforms appear in your contest timeline.</p>
-    <div id="platforms-list" class="option-list"></div>
+    <div id="platforms-list" class="panel-list"></div>
   </section>
 
-  <section id="notifications-panel" class="sub-panel" hidden>
+  <section id="alerts-panel" class="sub-panel" hidden>
     <div class="sub-head">
-      <h2>Notifications</h2>
-      <button type="button" class="icon-btn close-panel" aria-label="Close notifications">✕</button>
+      <div>
+        <h3>Contest alerts</h3>
+        <p class="sub-desc">Optional browser notifications before contests begin.</p>
+      </div>
+      <button type="button" class="done-btn close-panel">Done</button>
     </div>
 
-    <label class="option-card switch-card">
-      <span class="option-title">🔔 Enable Notifications</span>
+    <label class="card-row switch-row">
+      <span>
+        <strong>Browser notifications</strong>
+        <small>Requests notification permission when turned on.</small>
+      </span>
       <input id="enable-notifs" type="checkbox" class="toggle-switch">
     </label>
 
-    <div class="panel-card">
-      <div class="card-heading">⏰ Notification Timing</div>
-      <p class="sub-desc">Choose when to receive automatic reminders before contests start.</p>
-      <div id="timing-list" class="option-list"></div>
+    <div class="card-block">
+      <div class="block-label">Notify before start</div>
+      <div id="timing-chips" class="chip-grid"></div>
     </div>
 
-    <div class="panel-card">
-      <div class="card-heading">🎮 Platform Notifications</div>
-      <p class="sub-desc">Choose which platforms automatically trigger notifications.</p>
-      <div id="notify-platforms-list" class="option-list"></div>
+    <div class="card-block">
+      <div class="block-label">Notify for platforms</div>
+      <div id="notify-platform-chips" class="chip-grid"></div>
+      <small id="notify-hint" class="muted"></small>
     </div>
 
-    <div class="panel-card row-card">
-      <div class="clock-row">
-        <label for="time-format">Time format</label>
+    <div class="card-block row-between">
+      <label class="clock-label" for="time-format">Clock
         <select id="time-format">
           <option value="12h">12-hour (AM/PM)</option>
           <option value="24h">24-hour</option>
         </select>
-      </div>
-      <button id="btn-test-notif" class="small-btn" type="button">Test notification</button>
+      </label>
+      <button id="btn-test-notif" class="done-btn" type="button">Send test</button>
     </div>
+    <p id="perm-msg" class="perm-msg" hidden></p>
   </section>
 
   <footer>

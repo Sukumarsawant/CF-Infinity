@@ -21,12 +21,18 @@ h2 .ic { font-size: 15px; }
 .all { margin-left: auto; font: 600 11px system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
 .all:hover { color: var(--fg); border-color: var(--muted); }
 label { display: flex; align-items: flex-start; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); cursor: pointer; }
-h2 + label { border-top: 0; }
-label[hidden] { display: none; }
-label span { display: flex; flex-direction: column; flex: 1; }
-label b { font-weight: 600; }
-label small { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-label mark { background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; border-radius: 3px; }
+h2 + label, h2 + .choice-row { border-top: 0; }
+label[hidden], .choice-row[hidden] { display: none; }
+label span, .choice-row span { display: flex; flex-direction: column; flex: 1; }
+label b, .choice-row b { font-weight: 600; }
+label small, .choice-row small { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+label mark, .choice-row mark { background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; border-radius: 3px; }
+.choice-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+.seg { display: inline-flex; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 2px; margin-top: 1px; }
+.seg button { font: 600 12px system-ui, sans-serif; border: 0; background: none; color: var(--muted); padding: 4px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.seg button:hover { color: var(--fg); }
+.seg button.selected { background: var(--on); color: #fff; }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* the checkboxes drawn as switches */
 label input { appearance: none; -webkit-appearance: none; flex: none; order: 2; width: 38px; height: 22px; margin: 2px 0 0; border-radius: 999px; background: var(--off); position: relative; cursor: pointer; transition: background 0.15s; }
 label input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--knob); box-shadow: 0 1px 2px rgba(0,0,0,0.3); transition: transform 0.15s; }

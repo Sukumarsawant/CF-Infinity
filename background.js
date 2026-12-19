@@ -255,26 +255,38 @@ function parseReminderAlarmName(name) {
   return { contestId: rest.slice(0, lastColon), minutesBefore };
 }
 
+const ALARM_META_KEY = "zenith-contest-alarm-meta";
+const PENDING_PERM_KEY = "zenith-pending-perm";
+const MAX_CONTEST_ALARMS = 250;
+
+function hasPermission(query) {
+  return new Promise((resolve) => {
+    try {
+      if (!chrome.permissions?.contains) { resolve(false); return; }
+      chrome.permissions.contains(query, (ok) => resolve(!!ok));
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
 async function getContestSettings() {
-  if (typeof chrome === "undefined" || !chrome.storage?.local) return { contestPopup: true, contestReminders: true };
+  if (typeof chrome === "undefined" || !chrome.storage?.local) return { toolbarIcon: "full", contestReminders: false };
   const stored = await chrome.storage.local.get([SETTINGS_KEY]);
   const s = stored?.[SETTINGS_KEY] || {};
   return {
-    contestPopup: s.contestPopup !== false,
-    contestReminders: s.contestReminders !== false
+    toolbarIcon: s.toolbarIcon === "popup" ? "popup" : "full",
+    contestReminders: s.contestReminders === true
   };
 }
 
 async function syncActionPopup() {
   if (typeof chrome === "undefined" || !chrome.action?.setPopup) return;
-  const { contestPopup } = await getContestSettings();
+  const { toolbarIcon } = await getContestSettings();
   try {
-    await chrome.action.setPopup({ popup: contestPopup ? "popup/popup.html" : "" });
+    await chrome.action.setPopup({ popup: toolbarIcon === "popup" ? "popup/popup.html" : "" });
   } catch { /* ignore */ }
 }
-
-const ALARM_META_KEY = "zenith-contest-alarm-meta";
-const MAX_CONTEST_ALARMS = 250;
 
 let alarmSyncChain = Promise.resolve();
 function syncContestAlarms() {
@@ -282,6 +294,7 @@ function syncContestAlarms() {
     if (typeof chrome === "undefined" || !chrome.alarms || !chrome.storage?.local || !globalThis.ZenithContests) return;
     const ZC = globalThis.ZenithContests;
     const { contestReminders } = await getContestSettings();
+    const canNotify = contestReminders && await hasPermission({ permissions: ["notifications"] });
     const stored = await chrome.storage.local.get([ZC.CONTESTS_PREFS_KEY, ZC.CONTESTS_CACHE_KEY]);
     const prefs = ZC.mergePrefs(stored?.[ZC.CONTESTS_PREFS_KEY]);
     const cache = stored?.[ZC.CONTESTS_CACHE_KEY];
@@ -321,11 +334,11 @@ function syncContestAlarms() {
         .map((a) => chrome.alarms.clear(a.name).catch(() => {}))
     );
 
-    if (contestReminders && prefs.notifyTimings.length > 0) {
+    if (canNotify && prefs.notifyTimings.length > 0) {
       const scheduled = new Map();
       for (const c of cachedList) {
         if (c.startTimeMs <= now) continue;
-        if (prefs.notifyPlatforms[c.platform] && !prefs.mutedContests[c.id]) {
+        if (prefs.platforms[c.platform] && prefs.notifyPlatforms[c.platform] && !prefs.mutedContests[c.id]) {
           scheduled.set(c.id, c);
         }
       }
@@ -366,6 +379,20 @@ function syncContestAlarms() {
   return next;
 }
 
+async function permittedEnabledPlatforms() {
+  const ZC = globalThis.ZenithContests;
+  const stored = await chrome.storage.local.get([ZC.CONTESTS_PREFS_KEY]);
+  const prefs = ZC.mergePrefs(stored?.[ZC.CONTESTS_PREFS_KEY]);
+  const out = [];
+  for (const p of ZC.PLATFORMS) {
+    if (!prefs.platforms[p.id]) continue;
+    if (!p.permissionOrigin || await hasPermission({ origins: [p.permissionOrigin] })) {
+      out.push(p.id);
+    }
+  }
+  return out.length ? out : ["codeforces"];
+}
+
 async function ensureContestsFresh() {
   if (typeof chrome === "undefined" || !chrome.storage?.local || !globalThis.ZenithContests) return;
   const ZC = globalThis.ZenithContests;
@@ -387,7 +414,8 @@ async function refreshContestsInBackground() {
   refreshInFlight = (async () => {
     try {
       const ZC = globalThis.ZenithContests;
-      const result = await ZC.fetchAllContests();
+      const targetIds = await permittedEnabledPlatforms();
+      const result = await ZC.fetchAllContests(targetIds);
       if (typeof chrome !== "undefined" && chrome.storage?.local) {
         await chrome.storage.local.set({ [ZC.CONTESTS_CACHE_KEY]: result });
       }
@@ -423,6 +451,7 @@ async function handleContestAlarm(alarm) {
   const ZC = globalThis.ZenithContests;
   const { contestReminders } = await getContestSettings();
   if (!contestReminders || !chrome.notifications) return;
+  if (!(await hasPermission({ permissions: ["notifications"] }))) return;
 
   const stored = await chrome.storage.local.get([ZC.CONTESTS_PREFS_KEY, ZC.CONTESTS_CACHE_KEY, ALARM_META_KEY]);
   const prefs = ZC.mergePrefs(stored?.[ZC.CONTESTS_PREFS_KEY]);
@@ -464,11 +493,44 @@ async function handleContestAlarm(alarm) {
   await syncContestAlarms();
 }
 
+async function handlePermissionsAdded(added) {
+  if (!added || !globalThis.ZenithContests || !chrome.storage?.local) return;
+  const ZC = globalThis.ZenithContests;
+  const stored = await chrome.storage.local.get([PENDING_PERM_KEY, ZC.CONTESTS_PREFS_KEY, SETTINGS_KEY]);
+  const pending = stored?.[PENDING_PERM_KEY];
+  const freshPending = pending && Date.now() - Number(pending.at || 0) < 120_000 ? pending : null;
+
+  if (Array.isArray(added.origins) && added.origins.length) {
+    const prefs = ZC.mergePrefs(stored?.[ZC.CONTESTS_PREFS_KEY]);
+    let changed = false;
+    for (const p of ZC.PLATFORMS) {
+      if (p.permissionOrigin && added.origins.includes(p.permissionOrigin)) {
+        prefs.platforms[p.id] = true;
+        prefs.notifyPlatforms[p.id] = true;
+        changed = true;
+      }
+    }
+    if (changed) {
+      await chrome.storage.local.set({ [ZC.CONTESTS_PREFS_KEY]: prefs });
+      await chrome.storage.local.remove(PENDING_PERM_KEY);
+      await refreshContestsInBackground().catch(() => {});
+    }
+  }
+
+  if (Array.isArray(added.permissions) && added.permissions.includes("notifications") && freshPending?.type === "notifications") {
+    const nextSettings = { ...(stored?.[SETTINGS_KEY] || {}), contestReminders: true };
+    await chrome.storage.local.set({ [SETTINGS_KEY]: nextSettings });
+    await chrome.storage.local.remove(PENDING_PERM_KEY);
+    await ensureContestsFresh();
+  }
+}
+
 if (typeof chrome !== "undefined") {
   // Clicking the Zenith icon opens the popup (or Settings if the contest popup is disabled).
   chrome.action?.onClicked.addListener(() => chrome.runtime.openOptionsPage());
   chrome.runtime?.onStartup?.addListener(() => { syncCphPolling(); syncActionPopup(); ensureContestsFresh(); });
   chrome.runtime?.onInstalled?.addListener(() => { syncCphPolling(); syncActionPopup(); ensureContestsFresh(); });
+  chrome.permissions?.onAdded?.addListener((added) => { handlePermissionsAdded(added); });
   chrome.storage?.onChanged?.addListener((changes, area) => {
     if (area === "local" && changes[SETTINGS_KEY]) {
       syncCphPolling();
@@ -516,19 +578,25 @@ if (typeof chrome !== "undefined") {
       return true;
     }
     if (message?.type === "zenith-contests-test-notif") {
-      const notifId = `zenith-contest-test:${Date.now()}`;
-      try {
-        chrome.notifications.create(notifId, {
-          type: "basic",
-          iconUrl: chrome.runtime.getURL("icons/icon128.png"),
-          title: "CF Infinity contest reminder test",
-          message: "Browser notifications are working! You'll be notified before reminded contests begin."
-        });
-        reply({ ok: true });
-      } catch (error) {
-        reply({ ok: false, error: String(error) });
-      }
-      return false;
+      hasPermission({ permissions: ["notifications"] }).then((granted) => {
+        if (!granted || !chrome.notifications) {
+          reply({ ok: false, error: "Notifications permission not granted" });
+          return;
+        }
+        const notifId = `zenith-contest-test:${Date.now()}`;
+        try {
+          chrome.notifications.create(notifId, {
+            type: "basic",
+            iconUrl: chrome.runtime.getURL("icons/icon128.png"),
+            title: "CF Infinity contest alert test",
+            message: "Browser notifications are enabled for your selected contests."
+          });
+          reply({ ok: true });
+        } catch (error) {
+          reply({ ok: false, error: String(error) });
+        }
+      });
+      return true;
     }
     if (message?.type === "zenith-cph-submit") { handleCphSubmit(message.payload); return false; }
     if (message?.type === "zenith-cph-take-submit") {
