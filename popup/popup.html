@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CF Infinity</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="brand-row">
+      <div class="brand">
+        <img src="../icons/logo.png" width="26" height="26" alt="">
+        <span class="brand-name">CF Infinity</span>
+        <span id="version" class="pill"></span>
+      </div>
+      <button id="btn-full-page" class="settings-btn" type="button" title="Open the full Settings page">Full page</button>
+    </div>
+
+    <nav class="toolkit-bar" aria-label="CF Infinity quick tools">
+      <button id="btn-dark" class="tool-pill" type="button" title="Toggle dark mode on Codeforces">☾ Dark mode</button>
+      <button id="btn-friends" class="tool-pill" type="button" title="Open Friends tracker">Friends</button>
+      <button id="btn-settings" class="tool-pill" type="button" title="Open CF Infinity settings">⚙ Settings</button>
+    </nav>
+  </header>
+
+  <div id="contests-head" class="section-bar">
+    <div class="section-title">
+      <h2>Upcoming contests</h2>
+      <span id="tz-pill" class="tz-pill" title="">Local time</span>
+    </div>
+    <div class="section-actions">
+      <button id="btn-refresh" class="mini-btn" type="button" title="Refresh contest list" aria-label="Refresh contest list">↻</button>
+      <button id="btn-platforms" class="mini-btn" type="button" aria-expanded="false">Platforms</button>
+      <button id="btn-alerts" class="mini-btn" type="button" aria-expanded="false">Alerts</button>
+    </div>
+  </div>
+
+  <div id="timeline-controls" class="controls-wrap">
+    <div class="controls-row">
+      <input id="search" type="search" placeholder="Filter contests…" autocomplete="off" spellcheck="false">
+      <div class="scope-tabs" role="tablist" aria-label="Contest filter">
+        <button type="button" class="scope-btn active" data-scope="upcoming">Upcoming</button>
+        <button type="button" class="scope-btn" data-scope="live">Live <span id="live-count" class="count-badge" hidden>0</span></button>
+        <button type="button" class="scope-btn" data-scope="all">All</button>
+      </div>
+    </div>
+    <div id="platform-filters" class="platform-bar" aria-label="Filter by platform"></div>
+  </div>
+
+  <main id="timeline">
+    <div id="loading" class="state-box">Loading contests…</div>
+  </main>
+
+  <section id="platforms-panel" class="sub-panel" hidden>
+    <div class="sub-head">
+      <div>
+        <h3>Contest platforms</h3>
+        <p class="sub-desc">Codeforces is built in. Other sites request read-only schedule access when enabled.</p>
+      </div>
+      <button type="button" class="done-btn close-panel">Done</button>
+    </div>
+    <div id="platforms-list" class="panel-list"></div>
+  </section>
+
+  <section id="alerts-panel" class="sub-panel" hidden>
+    <div class="sub-head">
+      <div>
+        <h3>Contest alerts</h3>
+        <p class="sub-desc">Optional browser notifications before contests begin.</p>
+      </div>
+      <button type="button" class="done-btn close-panel">Done</button>
+    </div>
+
+    <label class="card-row switch-row">
+      <span>
+        <strong>Browser notifications</strong>
+        <small>Requests notification permission when turned on.</small>
+      </span>
+      <input id="enable-notifs" type="checkbox" class="toggle-switch">
+    </label>
+
+    <div class="card-block">
+      <div class="block-label">Notify before start</div>
+      <div id="timing-chips" class="chip-grid"></div>
+    </div>
+
+    <div class="card-block">
+      <div class="block-label">Notify for platforms</div>
+      <div id="notify-platform-chips" class="chip-grid"></div>
+      <small id="notify-hint" class="muted"></small>
+    </div>
+
+    <div class="card-block row-between">
+      <label class="clock-label" for="time-format">Clock
+        <select id="time-format">
+          <option value="12h">12-hour (AM/PM)</option>
+          <option value="24h">24-hour</option>
+        </select>
+      </label>
+      <button id="btn-test-notif" class="done-btn" type="button">Send test</button>
+    </div>
+    <p id="perm-msg" class="perm-msg" hidden></p>
+  </section>
+
+  <footer>
+    <span id="status-text" class="muted">Loading…</span>
+    <span id="error-note" class="error-note" hidden></span>
+  </footer>
+
+  <script src="../src/contests.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

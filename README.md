@@ -26,12 +26,13 @@ https://github.com/user-attachments/assets/30bbe6a4-776c-48e3-873f-fffc008b1676
 
 > The screenshots on this page use made-up handles and sample data, so nobody's real account is shown.
 
-CF Infinity is a Manifest V3 extension for Chrome, Edge and Firefox (128 or newer). It has no build step and no server of its own: it talks to the public Codeforces API and the Codeforces pages you already have open, and keeps its data on your device. Click its toolbar icon to open the settings page, where every feature can be switched on or off.
+CF Infinity is a Manifest V3 extension for Chrome, Edge and Firefox (128 or newer). It has no build step and no server of its own: it talks to the public Codeforces API, optional public contest schedules you enable, and the Codeforces pages you already have open, and keeps its data on your device. Click its toolbar icon to open the settings page (or switch **Toolbar icon** to **Quick popup** for the compact popup).
 
 ## What's inside
 
 | | Feature | In one line |
 | --- | --- | --- |
+| 📅 | **Quick popup &amp; contest timeline** | Opt-in toolbar popup (**Toolbar icon: Quick popup**) with Dark mode, Friends, Settings, and upcoming contests with optional multi-platform support and alerts |
 | 📈 | **Live rating graph** | Predicted rating during a contest, with rivals on the same graph |
 | 🥕 | **Standings columns** | Π performance, Δ rating change and ⮭ rank-up, matching Carrot exactly |
 | 🏫 | **College and country standings** | Tabs on the standings page for your organization and your country |
@@ -174,6 +175,15 @@ CF Infinity runs on Firefox 128 or newer, using `cf-infinity-v0-firefox.zip` fro
 - Codeforces only lists you in the standings after your first submission, so the graph starts then.
 - After the contest, CF Infinity shows the official rating change. For a past contest it didn't record live, it draws a start-to-finish line for you and your rivals.
 
+## Quick popup & contest timeline
+
+By default, clicking the CF Infinity toolbar icon opens the full Settings page. Switch **Toolbar icon** to **Quick popup** in Settings to open the compact popup instead:
+
+- **CF Infinity first:** Quick toggle for **Dark mode** on Codeforces, shortcuts for **Friends** tracker and **Settings**, plus a **Full page** button in the header to jump to Settings anytime.
+- **Upcoming & live contests:** Shows **Codeforces** contests out of the box, with optional support for **CodeChef**, **LeetCode**, **AtCoder**, **HackerEarth**, **HackerRank**, and **GeeksforGeeks** (each site's schedule permission is requested only when you enable it in **Platforms**).
+- **Local timezone & live countdowns:** Converts contest start times to your local time zone (12-hour AM/PM by default, with a 24-hour option) with live countdowns, registration links, and **+ Cal** Google Calendar export.
+- **Optional contest alerts:** Browser notifications start off by default (`notifications` permission is requested only when enabled). Choose reminder lead times (`15 min`, `30 min`, `1 hour`, `1 day`, `At start`) and which enabled platforms trigger alerts in **Alerts**.
+
 ## Files
 
 - `manifest.json`: the extension and which pages it runs on
@@ -189,7 +199,8 @@ CF Infinity runs on Firefox 128 or newer, using `cf-infinity-v0-firefox.zip` fro
 - `src/friends-data.js`, `src/friends-submissions.js`, `src/friends-column.js`, `src/friends-online.js`: friends on problem pages, the problemset and the right column
 - `src/profile.js`, `src/rating-compare.js`: profile analytics, solve streak and compare users
 - `src/custom-run.js`: the code editor's Run and Submit; `src/vendor/codemirror.js` is the editor itself, built from `editor-src/`
-- `src/problem.js`, `src/problem-rating.js`, `src/verdict-watch.js`, `src/editor.js`, `src/cph-submit.js`, `offscreen/` and `background.js`: the problem helper, problem ratings, send to editor and submit from editor
+- `src/problem.js`, `src/problem-rating.js`, `src/verdict-watch.js`, `src/editor.js`, `src/cph-submit.js`, `offscreen/` and `background.js`: the problem helper, problem ratings, send to editor, submit from editor, and contest reminder alarms
+- `src/contests.js` and `popup/`: the multi-platform contest fetcher, parsers, and toolbar popup timeline
 - `tracker/`: the friends tracker page
 - `settings/`: the settings page
 - `styles.css`: layout of everything above (colours come from the Codeforces page)

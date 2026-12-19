@@ -20,7 +20,11 @@
   "permissions": [
     "storage",
     "unlimitedStorage",
-    "offscreen"
+    "offscreen",
+    "alarms"
+  ],
+  "optional_permissions": [
+    "notifications"
   ],
   "host_permissions": [
     "https://codeforces.com/*",
@@ -30,6 +34,14 @@
     "https://codeforces.org/*",
     "https://*.codeforces.org/*",
     "https://*.codeforces.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://www.codechef.com/api/list/contests/*",
+    "https://leetcode.com/graphql*",
+    "https://atcoder.jp/contests/*",
+    "https://www.hackerearth.com/chrome-extension/events/*",
+    "https://www.hackerrank.com/rest/contests/*",
+    "https://practiceapi.geeksforgeeks.org/api/vr/events/*"
   ],
   "content_scripts": [
     {
@@ -204,6 +216,7 @@
   "background": {
     "service_worker": "background.js",
     "scripts": [
+      "src/contests.js",
       "background.js"
     ]
   },
