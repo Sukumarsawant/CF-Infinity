@@ -162,6 +162,8 @@ CF Infinity runs on Firefox 128 or newer, using `cf-infinity-v0-firefox.zip` fro
 
 > Loading the repository folder itself in Chrome shows a warning, *'background.scripts' requires manifest version of 2 or lower*. That line is there for Firefox, and the release zip for Chrome leaves it out. `python scripts/build-zips.py` builds both zips.
 
+Every pull request and every push to `main` runs the same checks on GitHub (`.github/workflows/ci.yml`), and the run keeps both zips to download. To run them yourself: `python scripts/build-zips.py dist && python scripts/check-extension.py dist`, then unzip `dist/cf-infinity-v0-firefox.zip` into a folder and run `npx web-ext lint --source-dir <that folder>`.
+
 ## Privacy and limits
 
 - Everything is stored on your device (`chrome.storage.local`). CF Infinity never asks for or stores a password or API key, and it has no server.
