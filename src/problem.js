@@ -385,7 +385,8 @@
     autoStart();
     render();
     // The editor on this page and the submission pages (verdict-watch.js) report an accept at once.
-    // For anything else, such as a phone, look once when you come back to this tab.
+    // For anything else, such as a phone, look when you come back to this tab, and once a minute while
+    // the clock runs (below).
     document.addEventListener("zenith-solved", (e) => solved(e.detail));
     // You come back to this problem after submitting somewhere else: switching tabs, clicking into this
     // window while it sat beside another one, or Back from the submission page.
@@ -400,5 +401,26 @@
     document.addEventListener("visibilitychange", comeBack);
     window.addEventListener("focus", comeBack);
     window.addEventListener("pageshow", (e) => { if (e.persisted) comeBack(); });
+
+    // While the clock runs, ask the API once a minute too, so a solution sent from your phone or another
+    // computer stops it even if you never touch this page. The clock still stops at the moment you
+    // submitted. With the problem open in several tabs, only one of them asks: each tab claims the
+    // problem in storage, and the others stay quiet while that claim is fresh. (The idea of asking the
+    // API while the timer runs comes from CF Stopwatch; see the credits in the README.)
+    const WATCH_EVERY = 60_000;
+    const WATCH_KEY = "zenith-timer-watch";
+    const tabId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const watch = async () => {
+      if (!handle || !timer.startedAt || state === "solved") return;
+      if (Date.now() - lastCheck < WATCH_EVERY / 2) return; // a check just ran (you came back, or a follow-up)
+      const claims = (await Z.loadStore(WATCH_KEY)) || {};
+      const claim = claims[problemKey];
+      if (claim && claim.tab !== tabId && Date.now() - claim.at < WATCH_EVERY * 1.5) return;
+      for (const [k, c] of Object.entries(claims)) if (Date.now() - c.at > 10 * WATCH_EVERY) delete claims[k];
+      claims[problemKey] = { tab: tabId, at: Date.now() };
+      Z.saveStore(WATCH_KEY, claims);
+      check();
+    };
+    setInterval(watch, WATCH_EVERY);
   }
 })();
