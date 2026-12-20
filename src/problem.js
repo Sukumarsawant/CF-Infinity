@@ -350,10 +350,11 @@
     };
     onAccepted = solved;
     // Your latest submissions, so a verdict shows up without reloading the page.
-    let checking = false, waited = 0;
+    let checking = false, waited = 0, lastCheck = 0, followUp = null;
     const check = async () => {
       if (!handle || checking || state === "solved") return;
       checking = true;
+      lastCheck = Date.now();
       try {
         const subs = await Z.cfApi("user.status", { handle, from: 1, count: 20 });
         const mine = subs.filter((x) => `${x.problem.contestId}-${x.problem.index}`.toUpperCase() === problemKey);
@@ -386,6 +387,18 @@
     // The editor on this page and the submission pages (verdict-watch.js) report an accept at once.
     // For anything else, such as a phone, look once when you come back to this tab.
     document.addEventListener("zenith-solved", (e) => solved(e.detail));
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+    // You come back to this problem after submitting somewhere else: switching tabs, clicking into this
+    // window while it sat beside another one, or Back from the submission page.
+    const comeBack = () => {
+      if (document.hidden || state === "solved" || Date.now() - lastCheck < 10_000) return;
+      check();
+      // A submission sent a moment ago can take a few seconds to reach the API: look twice more while
+      // the clock runs, then stop.
+      clearTimeout(followUp);
+      if (timer.startedAt) followUp = setTimeout(() => { check(); followUp = setTimeout(check, 40_000); }, 20_000);
+    };
+    document.addEventListener("visibilitychange", comeBack);
+    window.addEventListener("focus", comeBack);
+    window.addEventListener("pageshow", (e) => { if (e.persisted) comeBack(); });
   }
 })();
