@@ -127,8 +127,9 @@
         if (!solved.has(k)) {
           solved.set(k, { ...s.problem, solvedAt: s.creationTimeSeconds });
           const day = dayKey(new Date(s.creationTimeSeconds * 1000));
-          const d = days.get(day) || { n: 0, hardest: 0 };
+          const d = days.get(day) || { n: 0, hardest: 0, problems: [] };
           d.n++;
+          d.problems.push(solved.get(k));
           d.hardest = Math.max(d.hardest, s.problem.rating || 0);
           days.set(day, d);
         }
@@ -160,18 +161,21 @@
     head.append(caption, select);
     const chart = el("div");
     const foot = el("div", "zenith-muted small");
+    // Click a day: its problems as links under the grid; click it again to close the list.
+    const picked = solvedList((p) => (p.rating ? String(p.rating) : "not rated"));
     const draw = () => {
       const year = Number(select.value);
       let start, end;
       if (year) { start = new Date(year, 0, 1); end = new Date(year, 11, 31); }
       else { end = new Date(); end.setHours(0, 0, 0, 0); start = new Date(end); start.setDate(start.getDate() - 364); }
-      const { svgEl, total, active } = heatGrid(days, start, end);
+      const { svgEl, total, active } = heatGrid(days, start, end, (k, info) => picked.show(k, `${info.n} solved on ${k}`, info.problems));
       chart.replaceChildren(svgEl);
+      picked.close();
       foot.textContent = `${total} problems solved on ${active} days${year ? ` in ${year}` : " in the last year"}.`;
     };
     select.addEventListener("change", draw);
     draw();
-    wrap.append(head, chart, foot, heatStats(days));
+    wrap.append(head, chart, picked.panel, foot, heatStats(days));
     return wrap;
   }
 
@@ -211,7 +215,7 @@
     return grid;
   }
 
-  function heatGrid(days, start, end) {
+  function heatGrid(days, start, end, onPick) {
     const cell = 18, gap = 4, left = 46, top = 26;
     const first = new Date(start);
     first.setDate(first.getDate() - first.getDay()); // the Sunday on or before the start
@@ -227,7 +231,12 @@
       if (info) { total += info.n; active++; }
       const x = left + week * (cell + gap), y = top + dow * (cell + gap);
       const rect = svg("rect", { x, y, width: cell, height: cell, fill: info ? cellColor(info.hardest) : "rgba(128,128,128,0.2)", class: info ? "zenith-heat-on" : "zenith-heat-off" });
-      rect.append(svg("title", {}, info ? `${k}: ${info.n} solved${info.hardest ? `, hardest ${info.hardest}` : ""}` : `${k}: nothing solved`));
+      if (info) {
+        const names = info.problems.slice(0, 5).map((p) => `${p.contestId ?? ""}${p.index} ${p.name}${p.rating ? ` (${p.rating})` : ""}`);
+        const more = info.problems.length > names.length ? `… click the square for all ${info.problems.length}` : "click the square for links";
+        tipOn(rect, cellColor(info.hardest), `${k}: ${info.n} solved${info.hardest ? `, hardest ${info.hardest}` : ""}`, [...names, more]);
+        clickable(rect, `${info.n} solved on ${k}, show them`, () => onPick(k, info));
+      } else rect.append(svg("title", {}, `${k}: nothing solved`));
       s.append(rect);
       if (d.getMonth() !== lastMonth && (d.getDate() <= 7 || i === 0)) {
         lastMonth = d.getMonth();
@@ -272,42 +281,53 @@
       const here = problems.filter((p) => p.rating === r).sort((a, b) => b.solvedAt - a.solvedAt);
       const recent = here.slice(0, 5).map((p) => `${p.contestId ?? ""}${p.index} ${p.name}`);
       tipOn(rect, barColor(r), `${r}: ${n}`, n ? [...recent, n > recent.length ? `… click the bar for all ${n}` : "click the bar for links"] : []);
-      if (n) {
-        rect.setAttribute("tabindex", "0");
-        rect.setAttribute("role", "button");
-        rect.setAttribute("aria-label", `${n} solved at ${r}, show them`);
-        const open = () => showSolved(r, here);
-        rect.addEventListener("click", open);
-        rect.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
-      }
+      if (n) clickable(rect, `${n} solved at ${r}, show them`, () => picked.show(r, `${n} solved at ${r}`, here));
       s.append(rect);
       s.append(svg("text", { x: x + slot / 2, y: H - 10, "text-anchor": "middle", class: "zenith-axis-l" }, String(r)));
     });
     const wrap = el("div");
     // The list under the chart: every problem of the clicked rating; click the bar again to close it.
+    const picked = solvedList();
+    wrap.append(s, picked.panel);
+    if (unrated) wrap.append(el("div", "zenith-muted small", `${unrated} solved problem${unrated === 1 ? " has" : "s have"} no rating yet.`));
+    return wrap;
+  }
+
+  // A chart mark that opens something on click, and on Enter or Space for keyboard users.
+  function clickable(node, label, open) {
+    node.setAttribute("tabindex", "0");
+    node.setAttribute("role", "button");
+    node.setAttribute("aria-label", label);
+    node.addEventListener("click", open);
+    node.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  }
+
+  // A list of solved problems as links, with a search box. show() with the same id again closes it.
+  const solvedOn = (p) => { const d = new Date(p.solvedAt * 1000); return `${d.toLocaleString("en", { month: "short" })} ${d.getDate()}, ${d.getFullYear()}`; };
+  function solvedList(detail = solvedOn) {
     const panel = el("div", "zenith-solved-list");
     panel.hidden = true;
-    let openRating = null;
-    function showSolved(rating, list) {
-      openRating = openRating === rating ? null : rating;
-      panel.hidden = openRating == null;
-      if (panel.hidden) return;
+    let openId = null;
+    const close = () => { openId = null; panel.hidden = true; };
+    function show(id, title, list) {
+      if (openId === id) { close(); return; }
+      openId = id;
+      panel.hidden = false;
       const head = el("div", "zenith-solved-head");
       const search = el("input");
       search.type = "search";
       search.placeholder = "Search by name or number";
-      const close = el("button", "zenith-solved-x", "×");
-      close.type = "button";
-      close.title = "Close";
-      close.addEventListener("click", () => showSolved(rating, list));
-      head.append(el("b", null, `${list.length} solved at ${rating}`), search, close);
+      const x = el("button", "zenith-solved-x", "×");
+      x.type = "button";
+      x.title = "Close";
+      x.addEventListener("click", close);
+      head.append(el("b", null, title), search, x);
       const items = el("div", "zenith-solved-items");
       for (const p of list) {
         const row = el("div", "zenith-solved-item");
         const a = el("a", null, `${p.contestId ?? ""}${p.index} · ${p.name}`);
         if (p.contestId != null) a.href = p.contestId >= 100000 ? `/gym/${p.contestId}/problem/${p.index}` : `/problemset/problem/${p.contestId}/${p.index}`;
-        const d = new Date(p.solvedAt * 1000);
-        row.append(a, el("span", "zenith-muted", `${d.toLocaleString("en", { month: "short" })} ${d.getDate()}, ${d.getFullYear()}`));
+        row.append(a, el("span", "zenith-muted", detail(p)));
         items.append(row);
       }
       search.addEventListener("input", () => {
@@ -316,9 +336,7 @@
       });
       panel.replaceChildren(head, items);
     }
-    wrap.append(s, panel);
-    if (unrated) wrap.append(el("div", "zenith-muted small", `${unrated} solved problem${unrated === 1 ? " has" : "s have"} no rating yet.`));
-    return wrap;
+    return { panel, show, close };
   }
 
   // Hover tooltip in the style of the reference charts: dark box, colour square, "label: count".
