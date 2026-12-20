@@ -75,7 +75,10 @@
         const cell = a.closest("td").nextElementSibling || a.closest("td");
         const tag = Z.el("span", "zenith-problem-rating zenith-list-rating", String(rating));
         if (Z.rankOf) tag.classList.add(Z.rankOf(rating).cls);
-        cell.append(tag);
+        // Right after the problem's name: the right side of the cell holds Codeforces' own time and
+        // memory limits on contest pages, and a rating floated there lands on top of them.
+        const name = cell.querySelector('a[href*="/problem/"]');
+        if (name) name.after(tag); else cell.append(tag);
         marks.push(tag);
       }
     }
