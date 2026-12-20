@@ -511,7 +511,7 @@ html.zenith-dark .zenith-verdict-bad { color: #ff7b72; }
 
 .zenith-college-refresh { font: inherit; font-size: 12px; margin: 4px 0; padding: 2px 10px; color: inherit; background: transparent; border: 1px solid rgba(128,128,128,0.5); border-radius: 4px; cursor: pointer; }
 
-.zenith-bar[role="button"] { cursor: pointer; }
+.zenith-bar[role="button"], .zenith-heat-on[role="button"] { cursor: pointer; }
 .zenith-tip-line { font-size: 11px; opacity: 0.85; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zenith-solved-list { margin: 6px 8px; border: 1px solid rgba(128,128,128,0.35); border-radius: 6px; }
 .zenith-solved-list[hidden], .zenith-solved-item[hidden] { display: none; }
