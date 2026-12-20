@@ -317,7 +317,7 @@ html.zenith-dark .zenith-ed:not([data-theme]) { --ed-bg: #1b1d1e; --ed-fg: #e8e6
 
 /* ---- Problem ratings (like CF GetRating) ---- */
 .zenith-problem-rating:not([class*="user-"]) { opacity: 0.6; font-weight: normal; }
-.zenith-list-rating { float: right; margin-left: 0.5em; font-size: 0.9em; }
+.zenith-list-rating { margin-left: 0.5em; font-size: 0.9em; white-space: nowrap; }
 
 /* ---- Friends' submissions: add a handle ---- */
 .zenith-friends-add { display: flex; gap: 6px; align-items: center; padding: 0.4em 0.8em 0.7em; }
