@@ -107,6 +107,29 @@
     where(wrap);
   }
 
+  // Register during initialization so the popup's "Send to cph" action never races Z.loadSettings().
+  try {
+    chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+      if (msg?.type !== "zenith-popup-send-cph") return false;
+      const group = contestName();
+      const statements = onProblem
+        ? [document.querySelector(".problem-statement")].filter(Boolean)
+        : [...document.querySelectorAll(".problem-statement")];
+      if (!statements.length) { reply({ ports: [] }); return false; }
+      const id = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const tasks = onProblem
+        ? [Z.parseProblem(statements[0], location.href, group)]
+        : statements.map((s) => {
+            const base = location.href.replace(/\/problems\/?(\?.*)?$/, "");
+            const index = s.closest("[problemindex]")?.getAttribute("problemindex") || (s.querySelector(".header .title")?.textContent.trim().split(".")[0] ?? "");
+            return Z.parseProblem(s, `${base}/problem/${index}`, group);
+          });
+      tasks.forEach((t) => { t.batch = { id, size: tasks.length }; });
+      chrome.runtime.sendMessage({ type: "zenith-send-to-editor", tasks }, (res) => reply(res || { ports: [] }));
+      return true;
+    });
+  } catch { /* ignore */ }
+
   Z.loadSettings().then((settings) => {
     if (!settings.sendToEditor) return;
     const group = contestName();

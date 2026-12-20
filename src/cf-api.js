@@ -94,9 +94,18 @@
   };
 
   // The handle you are signed in as, read from the page header ("" when signed out).
+  // Kept separate from "zenith-cf-handle" (which is the live rating graph's manual override).
+  let lastSignedInHandle = null;
   Z.signedInHandle = () => {
     const link = document.querySelector('#header a[href^="/profile/"], .lang-chooser a[href^="/profile/"]');
-    return link ? decodeURIComponent(link.getAttribute("href").split("/profile/")[1] || "") : "";
+    const handle = link ? decodeURIComponent(link.getAttribute("href").split("/profile/")[1] || "") : "";
+    if (handle && handle !== lastSignedInHandle) {
+      lastSignedInHandle = handle;
+      Z.loadStore("zenith-signed-in-handle").then((prev) => {
+        if (prev !== handle) Z.saveStore("zenith-signed-in-handle", handle);
+      });
+    }
+    return handle;
   };
 
   Z.loadStore = (key) => new Promise((resolve) => {

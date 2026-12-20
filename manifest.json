@@ -20,7 +20,12 @@
   "permissions": [
     "storage",
     "unlimitedStorage",
-    "offscreen"
+    "offscreen",
+    "alarms",
+    "activeTab"
+  ],
+  "optional_permissions": [
+    "notifications"
   ],
   "host_permissions": [
     "https://codeforces.com/*",
@@ -30,6 +35,14 @@
     "https://codeforces.org/*",
     "https://*.codeforces.org/*",
     "https://*.codeforces.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://www.codechef.com/api/list/contests/*",
+    "https://leetcode.com/graphql*",
+    "https://atcoder.jp/contests/*",
+    "https://www.hackerearth.com/chrome-extension/events/*",
+    "https://www.hackerrank.com/rest/contests/*",
+    "https://practiceapi.geeksforgeeks.org/api/vr/events/*"
   ],
   "content_scripts": [
     {
@@ -65,6 +78,7 @@
         "https://www.codeforces.com/contest/*/room/*"
       ],
       "js": [
+        "src/settings-defaults.js",
         "src/panel.js",
         "src/cf-api.js",
         "src/predict-cf.js",
@@ -84,6 +98,7 @@
         "https://www.codeforces.com/contest/*/room/*"
       ],
       "js": [
+        "src/settings-defaults.js",
         "src/panel.js",
         "src/cf-api.js",
         "src/predict-cf.js",
@@ -99,6 +114,7 @@
         "https://www.codeforces.com/profile/*"
       ],
       "js": [
+        "src/settings-defaults.js",
         "src/panel.js",
         "src/cf-api.js",
         "src/profile.js"
@@ -130,6 +146,7 @@
         "https://www.codeforces.com/gym/*/problems"
       ],
       "js": [
+        "src/settings-defaults.js",
         "src/panel.js",
         "src/cf-api.js",
         "src/problem.js",
@@ -152,6 +169,7 @@
         "https://www.codeforces.com/problemset/page/*"
       ],
       "js": [
+        "src/settings-defaults.js",
         "src/panel.js",
         "src/cf-api.js",
         "src/problem-rating.js",
@@ -173,6 +191,7 @@
         "https://www.codeforces.com/gym/*/my*"
       ],
       "js": [
+        "src/settings-defaults.js",
         "src/panel.js",
         "src/cf-api.js",
         "src/problem-rating.js",
@@ -204,6 +223,7 @@
   "background": {
     "service_worker": "background.js",
     "scripts": [
+      "src/contests.js",
       "background.js"
     ]
   },

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CF Infinity</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="popup-header">
+    <div class="logo-wrap">
+      <img src="../icons/logo.png" width="30" height="30" alt="">
+    </div>
+    <div class="title-wrap">
+      <div class="brand-name">CF Infinity</div>
+      <div id="page-subtitle" class="subtitle">codeforces.com</div>
+    </div>
+    <button id="btn-full-page" type="button" class="pill-btn header-pill">Full page ↗</button>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Popup views">
+    <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="page">This page</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="contests">Contests</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="friends">Friends</button>
+  </nav>
+
+  <main class="popup-main">
+    <div id="view-page" class="tab-view" role="tabpanel"></div>
+    <div id="view-contests" class="tab-view" role="tabpanel" hidden></div>
+    <div id="view-friends" class="tab-view" role="tabpanel" hidden></div>
+  </main>
+
+  <footer class="popup-footer">
+    <a id="footer-primary" href="#" class="footer-link-accent">All features ↗</a>
+    <a href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?template=feature.yml&title=Feature+request%3A+" target="_blank" rel="noopener" class="footer-link-req">Request a feature</a>
+  </footer>
+
+  <script src="../src/settings-defaults.js"></script>
+  <script src="../src/contests.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

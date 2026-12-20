@@ -12,12 +12,16 @@
   const SOLVED_TTL = 10 * 60_000;
 
   let settings = Z.SETTINGS_DEFAULTS;
-  let timer = { elapsed: 0, startedAt: null };
+  let timer = { elapsed: 0, startedAt: null, autoPaused: false, phase: "logic", logicElapsed: 0, codeElapsed: 0 };
   let showTimerPart = () => {};
   let autoStart = () => {};
   let tick = null;
   let box = null;
   let tagsShown = false;
+  let currentProblemState = null; // "solved" | "tried" | "new" | null
+  let timerDirty = false;
+  let renderTimer = () => {};
+  let onAccepted = () => {};
 
   Z.loadSettings().then(async (s) => { settings = s; start(); await loadApiRating(); applyTags(); });
   Z.onSettingsChange(async (s) => { settings = s; await loadApiRating(); applyTags(); if (box) { box.hidden = !s.problemHelper; const m = box.querySelector(".zenith-timer-mode"); if (m) m.textContent = s.timerAutoStart ? "⚡" : "✋"; showTimerPart(); autoStart(); } });
@@ -114,17 +118,132 @@
 
   // ---- timer ----
   const now = () => Date.now();
-  const elapsed = () => timer.elapsed + (timer.startedAt ? now() - timer.startedAt : 0);
+  const normalizeTimer = (raw) => {
+    const base = { elapsed: 0, startedAt: null, autoPaused: false, phase: "logic", logicElapsed: 0, codeElapsed: 0 };
+    if (!raw || typeof raw !== "object") return base;
+    const elapsedVal = Number(raw.elapsed) || 0;
+    return {
+      ...base,
+      ...raw,
+      elapsed: elapsedVal,
+      phase: raw.phase === "code" ? "code" : "logic",
+      logicElapsed: raw.logicElapsed != null ? Number(raw.logicElapsed) || 0 : elapsedVal,
+      codeElapsed: raw.codeElapsed != null ? Number(raw.codeElapsed) || 0 : 0
+    };
+  };
+  const elapsed = () => timer.elapsed + (timer.startedAt ? Math.max(0, now() - timer.startedAt) : 0);
+  const problemTitle = () => {
+    const raw = document.querySelector(".problem-statement .header .title")?.textContent?.trim() || "";
+    const clean = raw.replace(/^[A-Za-z0-9]+\.\s*/, "");
+    return clean ? `${m[1]}${m[2].toUpperCase()} · ${clean}` : `${m[1]}${m[2].toUpperCase()}`;
+  };
   const fmt = (ms) => {
     const s = Math.floor(ms / 1000);
     const h = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
     return `${h ? `${h}:` : ""}${String(mm).padStart(h ? 2 : 1, "0")}:${String(ss).padStart(2, "0")}`;
   };
+  function pauseRunningTimer(at = now()) {
+    if (!timer.startedAt) return;
+    const delta = Math.max(0, at - timer.startedAt);
+    timer.elapsed += delta;
+    if (timer.phase === "code") timer.codeElapsed = (timer.codeElapsed || 0) + delta;
+    else timer.logicElapsed = (timer.logicElapsed || 0) + delta;
+    timer.startedAt = null;
+  }
+  function switchTimerPhase(nextPhase) {
+    const t = now();
+    if (timer.startedAt) {
+      pauseRunningTimer(t);
+      timer.startedAt = t;
+    }
+    timer.phase = nextPhase === "code" ? "code" : "logic";
+  }
   async function saveTimer() {
+    timerDirty = true;
     const all = (await Z.loadStore(TIMERS_KEY)) || {};
+    timer.title = problemTitle();
+    timer.url = location.href;
+    timer.updatedAt = Date.now();
     all[problemKey] = timer;
     Z.saveStore(TIMERS_KEY, all);
   }
+  // Load saved timer immediately so popup requests work before submission checks finish.
+  const timerReady = Z.loadStore(TIMERS_KEY).then((all) => {
+    if (!timerDirty && all?.[problemKey]) {
+      timer = normalizeTimer(all[problemKey]);
+      renderTimer();
+    }
+  });
+  try {
+    chrome.storage.onChanged.addListener((changes) => {
+      const hit = changes["zenith-accepted"]?.newValue;
+      if (hit?.key === problemKey) onAccepted(hit.at);
+      const timers = changes[TIMERS_KEY]?.newValue;
+      if (timers?.[problemKey]) {
+        timer = normalizeTimer(timers[problemKey]);
+        renderTimer();
+      }
+    });
+    chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+      if (!msg || typeof msg.type !== "string") return false;
+      const getRatingInfo = () => {
+        const cfDiff = [...document.querySelectorAll("#sidebar .tag-box")].find((t) => /^\*\d+$/.test(t.textContent.trim()));
+        const currentRating = cfDiff ? Number(cfDiff.textContent.trim().slice(1)) : apiRating;
+        const hasTags = tagBoxes().some((b) => b.querySelectorAll(".tag-box").length > (cfDiff ? 1 : 0));
+        return { currentRating, hasTags };
+      };
+      if (msg.type === "zenith-popup-get-problem") {
+        timerReady.then(() => {
+          const { currentRating, hasTags } = getRatingInfo();
+          const friendsRows = document.querySelectorAll('.zenith-friends-table tr[data-ok="1"]').length;
+          reply({
+            problemKey,
+            title: problemTitle(),
+            url: location.href,
+            timer: normalizeTimer(timer),
+            state: currentProblemState,
+            rating: currentRating ?? null,
+            ratingShown,
+            tagsShown,
+            hasTags,
+            friendsSolvedCount: friendsRows,
+            editorOpen: !!document.querySelector(".zenith-run:not(.zenith-run-min-on)")
+          });
+        });
+        return true;
+      }
+      if (msg.type === "zenith-popup-timer-toggle") {
+        timerReady.then(() => {
+          if (timer.startedAt) pauseRunningTimer();
+          else timer.startedAt = now();
+          timer.autoPaused = false;
+          saveTimer();
+          renderTimer();
+          reply({ timer: normalizeTimer(timer) });
+        });
+        return true;
+      }
+      if (msg.type === "zenith-popup-timer-logic") {
+        timerReady.then(() => {
+          const nextPhase = timer.phase === "code" ? "logic" : "code";
+          switchTimerPhase(nextPhase);
+          if (!timer.startedAt && !elapsed()) timer.startedAt = now();
+          saveTimer();
+          renderTimer();
+          reply({ timer: normalizeTimer(timer) });
+        });
+        return true;
+      }
+      if (msg.type === "zenith-popup-reveal-rating") {
+        const { currentRating } = getRatingInfo();
+        ratingShown = !ratingShown;
+        applyTags();
+        reply({ rating: currentRating ?? null, ratingShown });
+        return false;
+      }
+      return false;
+    });
+  } catch { /* not running as an extension (tests) */ }
 
   async function start() {
     applyTags();
@@ -186,26 +305,27 @@
     const first = sidebar.querySelector(".zenith-friends-box") || sidebar.querySelector(".roundbox");
     if (first) first.after(box); else sidebar.prepend(box);
 
-    const saved = ((await Z.loadStore(TIMERS_KEY)) || {})[problemKey];
-    if (saved) timer = saved;
+    await timerReady;
     const render = () => {
       clock.textContent = fmt(elapsed());
       pause.textContent = timer.startedAt ? "Pause" : elapsed() ? "Resume" : "Start";
     };
+    renderTimer = render;
     pause.addEventListener("click", () => {
-      if (timer.startedAt) { timer.elapsed = elapsed(); timer.startedAt = null; }
+      if (timer.startedAt) pauseRunningTimer();
       else timer.startedAt = now();
       timer.autoPaused = false;
       saveTimer();
       render();
     });
-    reset.addEventListener("click", () => { timer = { elapsed: 0, startedAt: null, autoPaused: false }; saveTimer(); render(); });
+    reset.addEventListener("click", () => { timer = normalizeTimer(null); saveTimer(); render(); });
     tick = setInterval(render, 1000);
     // The clock keeps running through reloads and other tabs; it stops at Pause or an accepted submission.
 
     const handle = Z.signedInHandle();
     let state = null; // unknown until the first check
     const showState = () => {
+      currentProblemState = state;
       statusLine.textContent = state === "solved" ? "✓ You've solved this" : state === "tried" ? "You've tried this, not accepted yet" : "You haven't submitted this yet";
       statusLine.className = `zenith-problem-status zenith-state-${state}`;
     };
@@ -223,14 +343,12 @@
       if (state === "solved") return;
       state = "solved";
       showState();
-      if (timer.startedAt) {
-        timer.elapsed += Math.max(0, Math.min(at || now(), now()) - timer.startedAt);
-        timer.startedAt = null;
-      }
+      if (timer.startedAt) pauseRunningTimer(Math.min(at || now(), now()));
       timer.autoPaused = false;
       saveTimer();
       render();
     };
+    onAccepted = solved;
     // Your latest submissions, so a verdict shows up without reloading the page.
     let checking = false, waited = 0;
     const check = async () => {
@@ -262,18 +380,12 @@
         state = "new";
       }
     }
-    if (timer.startedAt && state === "solved") { timer.elapsed = elapsed(); timer.startedAt = null; saveTimer(); }
+    if (timer.startedAt && state === "solved") { pauseRunningTimer(); saveTimer(); }
     autoStart();
     render();
     // The editor on this page and the submission pages (verdict-watch.js) report an accept at once.
     // For anything else, such as a phone, look once when you come back to this tab.
     document.addEventListener("zenith-solved", (e) => solved(e.detail));
-    try {
-      chrome.storage.onChanged.addListener((changes) => {
-        const hit = changes["zenith-accepted"]?.newValue;
-        if (hit?.key === problemKey) solved(hit.at);
-      });
-    } catch { /* not running as an extension (tests) */ }
     document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
   }
 })();

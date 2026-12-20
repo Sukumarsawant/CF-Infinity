@@ -29,7 +29,18 @@
     const at = active ? await sentAt(id, seen) : seen;
     // An accept from before this timer started (an old solve) doesn't stop it.
     if (active && !(timer.startedAt && at < timer.startedAt - 60_000)) {
-      if (timer.startedAt) timer.elapsed += Math.max(0, at - timer.startedAt);
+      if (timer.startedAt) {
+        const prevElapsed = Number(timer.elapsed) || 0;
+        const delta = Math.max(0, at - timer.startedAt);
+        timer.elapsed = prevElapsed + delta;
+        if (timer.phase === "code") {
+          timer.codeElapsed = (Number(timer.codeElapsed) || 0) + delta;
+          if (timer.logicElapsed == null) timer.logicElapsed = prevElapsed;
+        } else {
+          timer.logicElapsed = (timer.logicElapsed != null ? Number(timer.logicElapsed) || 0 : prevElapsed) + delta;
+          if (timer.codeElapsed == null) timer.codeElapsed = 0;
+        }
+      }
       timer.startedAt = null;
       timer.autoPaused = false;
       Z.saveStore("zenith-timers", timers);

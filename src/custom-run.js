@@ -16,17 +16,34 @@
     ["43", "GNU GCC C11 5.1.0"], ["31", "Python 3.8.10"], ["70", "PyPy 3.10 (7.3.15, 64bit)"], ["87", "Java 21 64bit"], ["75", "Rust 1.75.0 (2021)"], ["32", "Go 1.22.2"]];
   let root = null;
   let themeWatch = null;
+  let pendingOpen = false;
+  let openEditorFn = null;
 
   let focusOn = true; // the "Focus mode for the side editor" setting
   const syncFocus = () => document.documentElement.classList.toggle("zenith-side-focus", focusOn && document.documentElement.classList.contains("zenith-side"));
-  Z.loadSettings().then((s) => { focusOn = s.editorFocus; if (s.customRun) start(); });
+  Z.loadSettings().then((s) => { focusOn = s.editorFocus; if (s.customRun || pendingOpen) start(); });
   Z.onSettingsChange((s) => { focusOn = s.editorFocus; syncFocus(); if (!s.customRun) { teardown(); } else if (!root) start(); });
   function teardown() {
     root?.remove(); root = null;
+    openEditorFn = null;
     themeWatch?.disconnect();
 
     document.documentElement.classList.remove("zenith-side", "zenith-side-focus");
   }
+  try {
+    chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+      if (msg?.type !== "zenith-popup-open-editor") return false;
+      if (openEditorFn && root) {
+        openEditorFn();
+        reply({ ok: true, open: true });
+      } else {
+        pendingOpen = true;
+        if (!root) start();
+        reply({ ok: true, pending: true });
+      }
+      return false;
+    });
+  } catch { /* ignore */ }
   const NOTE_KEY = "zenith-run-note-dismissed";
   const UI_KEY = "zenith-run-ui"; // { open, layout: "below" | "side", width }
   const FONT_KEY = "zenith-run-font";
@@ -390,6 +407,15 @@
       window.addEventListener("pointerup", up);
     });
     apply();
+    openEditorFn = () => {
+      ui.open = true;
+      save();
+      root?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    if (pendingOpen) {
+      pendingOpen = false;
+      openEditorFn();
+    }
     // Flipping dark / light while the editor is at the side: recolour the panel once the page has switched.
     let wasDark = document.documentElement.classList.contains("zenith-dark");
     themeWatch?.disconnect();

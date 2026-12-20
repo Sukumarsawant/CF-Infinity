@@ -3,76 +3,252 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CF Infinity settings</title>
+  <title>CF Infinity</title>
   <link rel="stylesheet" href="settings.css">
 </head>
 <body>
-  <header>
-    <div class="top">
-      <img src="../icons/logo.png" width="52" height="52" alt="">
-      <div>
-        <h1>CF Infinity <span id="version" class="pill"></span></h1>
-        <p class="muted">Every Codeforces tool in one extension. Changes save right away.</p>
+  <header class="page-header">
+    <div class="header-inner">
+      <div class="top">
+        <img class="logo" src="../icons/logo.png" width="52" height="52" alt="">
+        <div class="title-block">
+          <h1>CF Infinity <span id="version" class="pill"></span></h1>
+          <p class="muted">Every Codeforces tool in one extension. Changes save right away.</p>
+        </div>
+        <a class="req" href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?template=feature.yml&title=Feature+request%3A+" target="_blank" rel="noopener" title="Opens a new issue on GitHub">+ Request a feature</a>
       </div>
-      <a class="req" href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?template=feature.yml&title=Feature+request%3A+" target="_blank" rel="noopener" title="Opens a new issue on GitHub">+ Request a feature</a>
-    </div>
-    <div class="bar">
-      <input id="search" type="search" placeholder="Search features, e.g. timer or dark" autocomplete="off">
-      <span id="count" class="muted"></span>
+      <nav class="tabs" role="tablist" aria-label="CF Infinity sections">
+        <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="features">
+          <span>Features</span>
+          <span id="tab-count-features" class="tab-count">27</span>
+        </button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="contests">
+          <span>Contests</span>
+          <span id="tab-count-contests" class="tab-count">upcoming</span>
+        </button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="friends">
+          <span>Friends</span>
+          <span id="tab-count-friends" class="tab-count">0</span>
+        </button>
+      </nav>
     </div>
   </header>
-  <div class="layout">
-  <main>
-    <section>
-      <h2><span class="ic">🌙</span>Look<button type="button" class="all">All on</button></h2>
-      <label><input type="checkbox" data-key="darkMode"><span><b>Dark mode</b><small>A dark Codeforces. The ☾ in the page header switches it too.</small></span></label>
-    </section>
-    <section>
-      <h2><span class="ic">📈</span>Contest page<button type="button" class="all">All on</button></h2>
-      <label><input type="checkbox" data-key="liveGraph"><span><b>Live rating graph</b><small>Predicted rating during a contest, with rivals on the same graph.</small></span></label>
-    </section>
-    <section>
-      <h2><span class="ic">🏆</span>Standings<button type="button" class="all">All on</button></h2>
-      <label><input type="checkbox" data-key="standingsPerf"><span><b>Π performance</b><small>Each contestant's performance rating, like Carrot.</small></span></label>
-      <label><input type="checkbox" data-key="standingsDelta"><span><b>Δ rating change</b><small>Predicted rating change for every row.</small></span></label>
-      <label><input type="checkbox" data-key="standingsRank"><span><b>⮭ Rank up</b><small>Points needed for the next rank, or the rank change.</small></span></label>
-      <label><input type="checkbox" data-key="hackStandings"><span><b>Hack standings <em class="beta">New</em></b><small>Off by default. A tab in the contest menu ranking hackers by points (+100 and −50), with successful hacks per problem and the most hacked contestants.</small></span></label>
-      <label><input type="checkbox" data-key="collegeStandings"><span><b>College and country standings</b><small>You and everyone from your organization, or your country.</small></span></label>
-      <label><input type="checkbox" data-key="hideListTag"><span><b>Hide the list tag</b><small>College standings use a private Codeforces list; this hides the small "CF Infinity college" tag Codeforces pins at the bottom right.</small></span></label>
-    </section>
-    <section>
-      <h2><span class="ic">👤</span>Profiles<button type="button" class="all">All on</button></h2>
-      <label><input type="checkbox" data-key="profileAnalytics"><span><b>Analytics charts</b><small>Heatmap, problem ratings, tags and unsolved problems.</small></span></label>
-      <label><input type="checkbox" data-key="ratingCompare"><span><b>Compare users</b><small>Other handles drawn on the official rating graph.</small></span></label>
-      <label><input type="checkbox" data-key="solveStreak"><span><b>Solve streak 🔥</b><small>Days in a row with an accepted solution.</small></span></label>
-    </section>
-    <section>
-      <h2><span class="ic">🧩</span>Problems<button type="button" class="all">All on</button></h2>
-      <label><input type="checkbox" data-key="problemHelper"><span><b>Your progress box</b><small>Solved status in the sidebar of each problem.</small></span></label>
-      <label><input type="checkbox" data-key="showTimer"><span><b>Problem timer</b><small>Off by default. The ⏱ in the Your progress box shows it too.</small></span></label>
-      <label><input type="checkbox" data-key="timerAutoStart"><span><b>Start the timer by itself</b><small>Off means you press Start on each problem.</small></span></label>
-      <label><input type="checkbox" data-key="hideTags"><span><b>Hide tags and difficulty</b><small>Rating and tags stay hidden until you click to reveal each.</small></span></label>
-      <label><input type="checkbox" data-key="problemRating"><span><b>Problem ratings</b><small>One click to reveal on the problem, and shown in problem lists and submission tables.</small></span></label>
-      <label><input type="checkbox" data-key="friendsSubmissions"><span><b>Friends' submissions</b><small>Which handles you track solved the problem. <a id="manage" href="#">Manage handles</a></small></span></label>
-      <label><input type="checkbox" data-key="problemFilter"><span><b>Problemset filters</b><small>Show only Div 2 B, only Div 3, or any mix, on the problemset page.</small></span></label>
-      <label><input type="checkbox" data-key="sharingan"><span><b><img class="eye" src="../icons/sharingan.svg" alt="" width="18" height="18"> Sharingan <em class="beta">New</em></b><small>Off by default. A problemset box where you pick any user; the table then lists only the problems they solved, with every Codeforces filter still working.</small></span></label>
-      <label><input type="checkbox" data-key="friendsOnline"><span><b>Friends online <em class="beta">New</em></b><small>A box in the right column of your own profile page showing which of your tracked friends are on Codeforces right now.</small></span></label>
-      <label><input type="checkbox" data-key="friendsColumn"><span><b>Friends on the problemset</b><small>Small badges next to each problem for the friends you track who solved it. Uses the handles from Friends' submissions.</small></span></label>
-      <label><input type="checkbox" data-key="customRun"><span><b>Code editor</b><small>Write and run code on Codeforces' Custom test, below the problem or side by side.</small></span></label>
-      <label><input type="checkbox" data-key="editorFocus"><span><b>Focus mode for the side editor</b><small>Hides Codeforces' right-hand column while the code editor is docked at the side, so the problem gets the room.</small></span></label>
-      <label><input type="checkbox" data-key="sendToEditor"><span><b>Send to editor <em class="beta">Beta</em></b><small>Sends samples to cph (VS Code) or CP Editor, like Competitive Companion. Needs one of those running.</small></span></label>
-      <label><input type="checkbox" data-key="cphSubmit"><span><b>Submit from editor <em class="beta">New</em></b><small>Off by default. Lets cph (VS Code) submit solutions directly to Codeforces and open the submission status page, replacing CPH Submit.</small></span></label>
-    </section>
-  </main>
+
+  <div class="page-body">
+    <!-- TAB 1: FEATURES -->
+    <div id="panel-features" class="tab-panel" role="tabpanel">
+      <div class="bar">
+        <input id="search" type="search" placeholder="Search features, e.g. timer or dark" autocomplete="off">
+        <span id="count" class="muted"></span>
+      </div>
+
+      <main class="features-grid">
+        <div class="col">
+          <section class="choice-card-section">
+            <h2><span class="ic">🧭</span>Toolbar icon</h2>
+            <div class="choice-row" data-choice-key="toolbarIcon">
+              <span class="choice-prompt"><b>What clicking the CF Infinity icon opens</b></span>
+              <div class="choice-cards" role="radiogroup" aria-label="What clicking the CF Infinity icon opens">
+                <button type="button" class="choice-option" role="radio" data-value="full">
+                  <span class="radio-dot" aria-hidden="true"></span>
+                  <span class="choice-text">
+                    <strong>Full page</strong>
+                    <small>This page, in a tab</small>
+                  </span>
+                </button>
+                <button type="button" class="choice-option" role="radio" data-value="popup">
+                  <span class="radio-dot" aria-hidden="true"></span>
+                  <span class="choice-text">
+                    <strong>Quick popup</strong>
+                    <small>A small panel, with a button for this page</small>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <h2><span class="ic">🌙</span>Look<button type="button" class="all">All on</button></h2>
+            <label><input type="checkbox" data-key="darkMode"><span><b>Dark mode</b><small>A dark Codeforces. The moon button in the page header switches it too.</small></span></label>
+          </section>
+
+          <section>
+            <h2><span class="ic">📈</span>Contest page<button type="button" class="all">All on</button></h2>
+            <label><input type="checkbox" data-key="liveGraph"><span><b>Live rating graph</b><small>Predicted rating during a contest, with rivals on the same graph.</small></span></label>
+          </section>
+
+          <section>
+            <h2><span class="ic">🏆</span>Standings<button type="button" class="all">All on</button></h2>
+            <label><input type="checkbox" data-key="standingsPerf"><span><b>Π performance</b><small>Each contestant's performance rating, like Carrot.</small></span></label>
+            <label><input type="checkbox" data-key="standingsDelta"><span><b>Δ rating change</b><small>Predicted rating change for every row.</small></span></label>
+            <label><input type="checkbox" data-key="standingsRank"><span><b>⮭ Rank up</b><small>Points needed for the next rank, or the rank change.</small></span></label>
+            <label><input type="checkbox" data-key="hackStandings"><span><b>Hack standings <em class="beta">New</em></b><small>Off by default. A tab in the contest menu ranking hackers by points (+100 and −50).</small></span></label>
+            <label><input type="checkbox" data-key="collegeStandings"><span><b>College and country standings</b><small>You and everyone from your organization, or your country.</small></span></label>
+            <label><input type="checkbox" data-key="hideListTag"><span><b>Hide the list tag</b><small>Hides the small "CF Infinity college" tag Codeforces pins at the bottom right.</small></span></label>
+          </section>
+
+          <section>
+            <h2><span class="ic">⏰</span>Contests<button type="button" class="all">All on</button></h2>
+            <label><input type="checkbox" data-key="contestReminders"><span><b>Contest reminders <em class="beta">New</em></b><small>A browser notification before contests you chose. Pick them on the <a href="#contests" data-jump-tab="contests">Contests tab</a>.</small></span></label>
+          </section>
+        </div>
+
+        <div class="col">
+          <section>
+            <h2><span class="ic">🧩</span>Problems<button type="button" class="all">All on</button></h2>
+            <label><input type="checkbox" data-key="problemHelper"><span><b>Your progress box</b><small>Solved status in the sidebar of each problem.</small></span></label>
+            <label><input type="checkbox" data-key="showTimer"><span><b>Problem timer</b><small>Off by default. The ⏱ in the Your progress box shows it too.</small></span></label>
+            <label><input type="checkbox" data-key="timerAutoStart"><span><b>Start the timer by itself</b><small>Off means you press Start on each problem.</small></span></label>
+            <label><input type="checkbox" data-key="hideTags"><span><b>Hide tags and difficulty</b><small>Rating and tags stay hidden until you click to reveal each.</small></span></label>
+            <label><input type="checkbox" data-key="problemRating"><span><b>Problem ratings</b><small>One click to reveal on the problem, and shown in problem lists.</small></span></label>
+            <label><input type="checkbox" data-key="friendsSubmissions"><span><b>Friends' submissions</b><small>Which handles you track solved the problem. <a id="manage" href="#friends">Manage handles</a></small></span></label>
+            <label><input type="checkbox" data-key="problemFilter"><span><b>Problemset filters</b><small>Show only Div 2 B, only Div 3, or any mix, on the problemset page.</small></span></label>
+            <label><input type="checkbox" data-key="sharingan"><span><b><img class="eye" src="../icons/sharingan.svg" alt="" width="18" height="18"> Sharingan <em class="beta">New</em></b><small>Off by default. Pick any user; the problemset lists only what they solved.</small></span></label>
+            <label><input type="checkbox" data-key="friendsOnline"><span><b>Friends online <em class="beta">New</em></b><small>A box on your own profile showing which tracked friends are on Codeforces right now.</small></span></label>
+            <label><input type="checkbox" data-key="friendsColumn"><span><b>Friends on the problemset</b><small>Small badges next to each problem for tracked friends who solved it.</small></span></label>
+            <label><input type="checkbox" data-key="customRun"><span><b>Code editor</b><small>Write and run code on Codeforces' Custom test, below the problem or side by side.</small></span></label>
+            <label><input type="checkbox" data-key="editorFocus"><span><b>Focus mode for the side editor</b><small>Hides Codeforces' right-hand column while the code editor is docked at the side.</small></span></label>
+            <label><input type="checkbox" data-key="sendToEditor"><span><b>Send to editor <em class="beta">Beta</em></b><small>Sends samples to cph (VS Code) or CP Editor, like Competitive Companion.</small></span></label>
+            <label><input type="checkbox" data-key="cphSubmit"><span><b>Submit from editor <em class="beta">New</em></b><small>Off by default. cph (VS Code) submits straight to Codeforces.</small></span></label>
+          </section>
+
+          <section>
+            <h2><span class="ic">👤</span>Profiles<button type="button" class="all">All on</button></h2>
+            <label><input type="checkbox" data-key="profileAnalytics"><span><b>Analytics charts</b><small>Heatmap, problem ratings, tags and unsolved problems.</small></span></label>
+            <label><input type="checkbox" data-key="ratingCompare"><span><b>Compare users</b><small>Other handles drawn on the official rating graph.</small></span></label>
+            <label><input type="checkbox" data-key="solveStreak"><span><b>Solve streak 🔥</b><small>Days in a row with an accepted solution.</small></span></label>
+          </section>
+        </div>
+      </main>
+
+      <p id="empty" class="muted" hidden>No feature matches that search.</p>
+
+      <footer class="page-footer muted">
+        <span>The live graph and profile charts need a page reload; everything else changes right away.</span>
+        <div class="footer-links">
+          <a href="https://github.com/Sukumarsawant/CF-Infinity" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/Sukumarsawant/CF-Infinity/issues" target="_blank" rel="noopener">Report a problem</a>
+        </div>
+      </footer>
+    </div>
+
+    <!-- TAB 2: CONTESTS -->
+    <div id="panel-contests" class="tab-panel" role="tabpanel" hidden>
+      <div class="contests-layout">
+        <div class="contests-main">
+          <div id="contests-sections"></div>
+
+          <section class="recent-rounds-card">
+            <h2><span class="ic">🕘</span>Your recent rounds<span id="recent-handle-pill" class="header-note" hidden></span></h2>
+            <div id="recent-rounds-list">
+              <p class="empty-inline muted">Loading recent rounds…</p>
+            </div>
+          </section>
+        </div>
+
+        <aside class="contests-side">
+          <section class="side-card">
+            <h2><span class="ic">🔔</span>Reminders</h2>
+            <label class="side-switch-row">
+              <span>
+                <b>Contest reminders</b>
+                <small>Notify me before contests I switch on.</small>
+              </span>
+              <input id="contests-enable-notifs" type="checkbox">
+            </label>
+            <div class="side-select-row">
+              <span>Notify</span>
+              <select id="contests-notify-timing" aria-label="Notification lead time">
+                <option value="15">15 min before</option>
+                <option value="30">30 min before</option>
+                <option value="60">1 hour before</option>
+                <option value="1440">1 day before</option>
+                <option value="0">When contest starts</option>
+              </select>
+            </div>
+            <div class="side-select-row">
+              <span>Clock</span>
+              <div class="side-inline-controls">
+                <select id="contests-time-format" aria-label="Time format">
+                  <option value="12h">12-hour</option>
+                  <option value="24h">24-hour</option>
+                </select>
+                <button id="contests-test-notif" type="button" class="pill-btn small-btn">Test</button>
+              </div>
+            </div>
+            <p id="contests-perm-msg" class="perm-msg" hidden></p>
+          </section>
+
+          <section class="side-card">
+            <h2><span class="ic">🌐</span>Other platforms<span id="other-platforms-pill" class="all static-pill">Off</span></h2>
+            <div id="other-platforms-list"></div>
+            <button id="toggle-more-platforms" type="button" class="more-link" hidden>More sites ▾</button>
+            <p class="side-note muted">Turning one on asks for permission to read that site. Times are in your time zone.</p>
+          </section>
+        </aside>
+      </div>
+
+      <footer class="page-footer muted">
+        <span id="contests-footer-status">Contest times come from the Codeforces API and refresh every hour.</span>
+        <div class="footer-links">
+          <button id="contests-refresh-btn" type="button" class="link-btn">Refresh now</button>
+          <a href="https://github.com/Sukumarsawant/CF-Infinity" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/Sukumarsawant/CF-Infinity/issues" target="_blank" rel="noopener">Report a problem</a>
+        </div>
+      </footer>
+    </div>
+
+    <!-- TAB 3: FRIENDS -->
+    <div id="panel-friends" class="tab-panel" role="tabpanel" hidden>
+      <form id="friends-add-form" class="friends-toolbar">
+        <input id="add-handle" type="text" placeholder="Add a handle to track" autocomplete="off" spellcheck="false">
+        <button type="submit" class="btn-primary">Add</button>
+        <span id="friends-status" class="muted friends-status"></span>
+        <div class="friends-actions">
+          <button id="friends-import" type="button" class="pill-btn" title="Adds everyone on your Codeforces friends list">Import Codeforces friends</button>
+          <button id="friends-refresh" type="button" class="pill-btn">Refresh</button>
+          <button id="friends-reset" type="button" class="pill-btn danger-btn" title="Removes every handle you track here">Reset list</button>
+        </div>
+      </form>
+
+      <div id="friends-online-bar" class="online-bar" hidden>
+        <span class="online-label">Online now</span>
+        <div id="friends-online-pills" class="online-pills"></div>
+      </div>
+
+      <section class="tracked-card">
+        <h2><span class="ic">👥</span>Tracked · <span id="friends-tracked-count">0</span></h2>
+        <div class="table-wrap">
+          <table id="friends-table">
+            <thead>
+              <tr>
+                <th>Handle</th>
+                <th>Rating</th>
+                <th>Last contest</th>
+                <th>Solved, 7 days</th>
+                <th>Last online</th>
+                <th class="col-act"></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p id="friends-empty" class="empty-inline muted" hidden>No tracked handles yet. Add a handle above or import your Codeforces friends.</p>
+      </section>
+
+      <footer class="page-footer muted">
+        <span>These handles are used by Friends' submissions, Friends online and the problemset badges.</span>
+        <div class="footer-links">
+          <a href="https://github.com/Sukumarsawant/CF-Infinity" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/Sukumarsawant/CF-Infinity/issues" target="_blank" rel="noopener">Report a problem</a>
+        </div>
+      </footer>
+    </div>
   </div>
-  <p id="empty" class="muted" hidden>No feature matches that search.</p>
-  <footer class="muted">
-    <span>The live graph and profile charts need a page reload; everything else changes right away.</span>
-    <a href="https://github.com/Sukumarsawant/CF-Infinity" target="_blank" rel="noopener">GitHub</a>
-    <a href="https://github.com/Sukumarsawant/CF-Infinity/issues" target="_blank" rel="noopener">Report a problem</a>
-    <a href="https://github.com/Sukumarsawant/CF-Infinity/issues/new?template=feature.yml&title=Feature+request%3A+" target="_blank" rel="noopener">Request a feature</a>
-  </footer>
+
   <div id="toast" role="status" aria-live="polite">Saved</div>
+  <script src="../src/settings-defaults.js"></script>
+  <script src="../src/contests.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>
