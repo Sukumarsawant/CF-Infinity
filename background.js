@@ -525,9 +525,24 @@ async function handlePermissionsAdded(added) {
   }
 }
 
+async function openSettingsPage(tab) {
+  const hash = tab && ["features", "contests", "friends"].includes(tab) ? `#${tab}` : "";
+  const baseUrl = chrome.runtime.getURL("settings/settings.html");
+  const targetUrl = `${baseUrl}${hash}`;
+  try {
+    const existing = await chrome.tabs.query({ url: `${baseUrl}*` });
+    if (existing?.length && existing[0].id != null) {
+      await chrome.tabs.update(existing[0].id, { url: targetUrl, active: true });
+      if (existing[0].windowId != null) chrome.windows?.update?.(existing[0].windowId, { focused: true })?.catch?.(() => {});
+      return;
+    }
+  } catch { /* fall back to creating a new tab */ }
+  await chrome.tabs.create({ url: targetUrl });
+}
+
 if (typeof chrome !== "undefined") {
   // Clicking the Zenith icon opens the popup (or Settings if the contest popup is disabled).
-  chrome.action?.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+  chrome.action?.onClicked.addListener(() => openSettingsPage());
   chrome.runtime?.onStartup?.addListener(() => { syncCphPolling(); syncActionPopup(); ensureContestsFresh(); });
   chrome.runtime?.onInstalled?.addListener(() => { syncCphPolling(); syncActionPopup(); ensureContestsFresh(); });
   chrome.permissions?.onAdded?.addListener((added) => { handlePermissionsAdded(added); });
@@ -566,7 +581,8 @@ if (typeof chrome !== "undefined") {
       fetch(url.href, { credentials: "omit" }).then((r) => (r.ok ? r.text() : "")).then((text) => reply({ text }), () => reply({ text: "" }));
       return true;
     }
-    if (message?.type === "zenith-open-tracker") { chrome.tabs.create({ url: chrome.runtime.getURL("tracker/tracker.html") }); return false; }
+    if (message?.type === "zenith-open-tracker") { openSettingsPage("friends"); return false; }
+    if (message?.type === "zenith-open-settings") { openSettingsPage(message.tab); return false; }
     if (message?.type === "zenith-contests-refresh") {
       refreshContestsInBackground()
         .then((cache) => reply({ ok: true, cache }))

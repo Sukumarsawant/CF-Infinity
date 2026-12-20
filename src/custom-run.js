@@ -611,5 +611,15 @@
     runBtn.addEventListener("click", runOne);
     allBtn.addEventListener("click", runAll);
     if (!samples.length) allBtn.hidden = true;
+    try {
+      chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+        if (msg?.type !== "zenith-popup-open-editor") return false;
+        ui.open = true;
+        save();
+        root?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        reply({ ok: true, open: true });
+        return false;
+      });
+    } catch { /* ignore */ }
   }
 })();

@@ -96,7 +96,9 @@
   // The handle you are signed in as, read from the page header ("" when signed out).
   Z.signedInHandle = () => {
     const link = document.querySelector('#header a[href^="/profile/"], .lang-chooser a[href^="/profile/"]');
-    return link ? decodeURIComponent(link.getAttribute("href").split("/profile/")[1] || "") : "";
+    const handle = link ? decodeURIComponent(link.getAttribute("href").split("/profile/")[1] || "") : "";
+    if (handle) Z.saveStore("zenith-cf-handle", handle);
+    return handle;
   };
 
   Z.loadStore = (key) => new Promise((resolve) => {
