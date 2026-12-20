@@ -114,6 +114,7 @@
     const offset = -new Date().getTimezoneOffset() / 60;
     for (const s of solves) {
       const tr = el("tr");
+      tr.dataset.ok = s.ok ? "1" : "0";
       const who = el("td", "zenith-friends-who");
       who.append(Z.handleLink(s.handle, infos.get(s.handle.toLowerCase())?.rating ?? null));
       const link = el("td");

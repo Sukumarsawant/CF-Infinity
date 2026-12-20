@@ -19,6 +19,9 @@
   let box = null;
   let tagsShown = false;
   let currentProblemState = null; // "solved" | "tried" | "new" | null
+  let timerDirty = false;
+  let renderTimer = () => {};
+  let onAccepted = () => {};
 
   Z.loadSettings().then(async (s) => { settings = s; start(); await loadApiRating(); applyTags(); });
   Z.onSettingsChange(async (s) => { settings = s; await loadApiRating(); applyTags(); if (box) { box.hidden = !s.problemHelper; const m = box.querySelector(".zenith-timer-mode"); if (m) m.textContent = s.timerAutoStart ? "⚡" : "✋"; showTimerPart(); autoStart(); } });
@@ -156,6 +159,7 @@
     timer.phase = nextPhase === "code" ? "code" : "logic";
   }
   async function saveTimer() {
+    timerDirty = true;
     const all = (await Z.loadStore(TIMERS_KEY)) || {};
     timer.title = problemTitle();
     timer.url = location.href;
@@ -163,6 +167,83 @@
     all[problemKey] = timer;
     Z.saveStore(TIMERS_KEY, all);
   }
+  // Load saved timer immediately so popup requests work before submission checks finish.
+  const timerReady = Z.loadStore(TIMERS_KEY).then((all) => {
+    if (!timerDirty && all?.[problemKey]) {
+      timer = normalizeTimer(all[problemKey]);
+      renderTimer();
+    }
+  });
+  try {
+    chrome.storage.onChanged.addListener((changes) => {
+      const hit = changes["zenith-accepted"]?.newValue;
+      if (hit?.key === problemKey) onAccepted(hit.at);
+      const timers = changes[TIMERS_KEY]?.newValue;
+      if (timers?.[problemKey]) {
+        timer = normalizeTimer(timers[problemKey]);
+        renderTimer();
+      }
+    });
+    chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+      if (!msg || typeof msg.type !== "string") return false;
+      const getRatingInfo = () => {
+        const cfDiff = [...document.querySelectorAll("#sidebar .tag-box")].find((t) => /^\*\d+$/.test(t.textContent.trim()));
+        const currentRating = cfDiff ? Number(cfDiff.textContent.trim().slice(1)) : apiRating;
+        const hasTags = tagBoxes().some((b) => b.querySelectorAll(".tag-box").length > (cfDiff ? 1 : 0));
+        return { currentRating, hasTags };
+      };
+      if (msg.type === "zenith-popup-get-problem") {
+        timerReady.then(() => {
+          const { currentRating, hasTags } = getRatingInfo();
+          const friendsRows = document.querySelectorAll('.zenith-friends-table tr[data-ok="1"]').length;
+          reply({
+            problemKey,
+            title: problemTitle(),
+            url: location.href,
+            timer: normalizeTimer(timer),
+            state: currentProblemState,
+            rating: currentRating ?? null,
+            ratingShown,
+            tagsShown,
+            hasTags,
+            friendsSolvedCount: friendsRows,
+            editorOpen: !!document.querySelector(".zenith-run:not(.zenith-run-min-on)")
+          });
+        });
+        return true;
+      }
+      if (msg.type === "zenith-popup-timer-toggle") {
+        timerReady.then(() => {
+          if (timer.startedAt) pauseRunningTimer();
+          else timer.startedAt = now();
+          timer.autoPaused = false;
+          saveTimer();
+          renderTimer();
+          reply({ timer: normalizeTimer(timer) });
+        });
+        return true;
+      }
+      if (msg.type === "zenith-popup-timer-logic") {
+        timerReady.then(() => {
+          const nextPhase = timer.phase === "code" ? "logic" : "code";
+          switchTimerPhase(nextPhase);
+          if (!timer.startedAt && !elapsed()) timer.startedAt = now();
+          saveTimer();
+          renderTimer();
+          reply({ timer: normalizeTimer(timer) });
+        });
+        return true;
+      }
+      if (msg.type === "zenith-popup-reveal-rating") {
+        const { currentRating } = getRatingInfo();
+        ratingShown = !ratingShown;
+        applyTags();
+        reply({ rating: currentRating ?? null, ratingShown });
+        return false;
+      }
+      return false;
+    });
+  } catch { /* not running as an extension (tests) */ }
 
   async function start() {
     applyTags();
@@ -224,12 +305,12 @@
     const first = sidebar.querySelector(".zenith-friends-box") || sidebar.querySelector(".roundbox");
     if (first) first.after(box); else sidebar.prepend(box);
 
-    const saved = ((await Z.loadStore(TIMERS_KEY)) || {})[problemKey];
-    if (saved) timer = normalizeTimer(saved);
+    await timerReady;
     const render = () => {
       clock.textContent = fmt(elapsed());
       pause.textContent = timer.startedAt ? "Pause" : elapsed() ? "Resume" : "Start";
     };
+    renderTimer = render;
     pause.addEventListener("click", () => {
       if (timer.startedAt) pauseRunningTimer();
       else timer.startedAt = now();
@@ -267,6 +348,7 @@
       saveTimer();
       render();
     };
+    onAccepted = solved;
     // Your latest submissions, so a verdict shows up without reloading the page.
     let checking = false, waited = 0;
     const check = async () => {
@@ -298,71 +380,12 @@
         state = "new";
       }
     }
-    if (timer.startedAt && state === "solved") { timer.elapsed = elapsed(); timer.startedAt = null; saveTimer(); }
+    if (timer.startedAt && state === "solved") { pauseRunningTimer(); saveTimer(); }
     autoStart();
     render();
     // The editor on this page and the submission pages (verdict-watch.js) report an accept at once.
     // For anything else, such as a phone, look once when you come back to this tab.
     document.addEventListener("zenith-solved", (e) => solved(e.detail));
-    try {
-      chrome.storage.onChanged.addListener((changes) => {
-        const hit = changes["zenith-accepted"]?.newValue;
-        if (hit?.key === problemKey) solved(hit.at);
-        const timers = changes[TIMERS_KEY]?.newValue;
-        if (timers?.[problemKey]) {
-          timer = normalizeTimer(timers[problemKey]);
-          render();
-        }
-      });
-      chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
-        if (!msg || typeof msg.type !== "string") return false;
-        const cfDiff = [...document.querySelectorAll("#sidebar .tag-box")].find((t) => /^\*\d+$/.test(t.textContent.trim()));
-        const currentRating = cfDiff ? Number(cfDiff.textContent.trim().slice(1)) : apiRating;
-        const hasTags = tagBoxes().some((b) => b.querySelectorAll(".tag-box").length > (cfDiff ? 1 : 0));
-        if (msg.type === "zenith-popup-get-problem") {
-          const friendsRows = document.querySelectorAll(".zenith-friends-table tr").length;
-          reply({
-            problemKey,
-            title: problemTitle(),
-            url: location.href,
-            timer: normalizeTimer(timer),
-            state: currentProblemState,
-            rating: currentRating ?? null,
-            ratingShown,
-            tagsShown,
-            hasTags,
-            friendsSolvedCount: friendsRows,
-            editorOpen: !!document.querySelector(".zenith-run:not(.zenith-run-min-on)")
-          });
-          return false;
-        }
-        if (msg.type === "zenith-popup-timer-toggle") {
-          if (timer.startedAt) pauseRunningTimer();
-          else timer.startedAt = now();
-          timer.autoPaused = false;
-          saveTimer();
-          render();
-          reply({ timer: normalizeTimer(timer) });
-          return false;
-        }
-        if (msg.type === "zenith-popup-timer-logic") {
-          const nextPhase = timer.phase === "code" ? "logic" : "code";
-          switchTimerPhase(nextPhase);
-          if (!timer.startedAt && !elapsed()) timer.startedAt = now();
-          saveTimer();
-          render();
-          reply({ timer: normalizeTimer(timer) });
-          return false;
-        }
-        if (msg.type === "zenith-popup-reveal-rating") {
-          ratingShown = !ratingShown;
-          applyTags();
-          reply({ rating: currentRating ?? null, ratingShown });
-          return false;
-        }
-        return false;
-      });
-    } catch { /* not running as an extension (tests) */ }
     document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
   }
 })();

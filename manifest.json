@@ -78,6 +78,7 @@
         "https://www.codeforces.com/contest/*/room/*"
       ],
       "js": [
+        "src/settings-defaults.js",
         "src/panel.js",
         "src/cf-api.js",
         "src/predict-cf.js",
@@ -97,6 +98,7 @@
         "https://www.codeforces.com/contest/*/room/*"
       ],
       "js": [
+        "src/settings-defaults.js",
         "src/panel.js",
         "src/cf-api.js",
         "src/predict-cf.js",
@@ -112,6 +114,7 @@
         "https://www.codeforces.com/profile/*"
       ],
       "js": [
+        "src/settings-defaults.js",
         "src/panel.js",
         "src/cf-api.js",
         "src/profile.js"
@@ -143,6 +146,7 @@
         "https://www.codeforces.com/gym/*/problems"
       ],
       "js": [
+        "src/settings-defaults.js",
         "src/panel.js",
         "src/cf-api.js",
         "src/problem.js",
@@ -165,6 +169,7 @@
         "https://www.codeforces.com/problemset/page/*"
       ],
       "js": [
+        "src/settings-defaults.js",
         "src/panel.js",
         "src/cf-api.js",
         "src/problem-rating.js",
@@ -186,6 +191,7 @@
         "https://www.codeforces.com/gym/*/my*"
       ],
       "js": [
+        "src/settings-defaults.js",
         "src/panel.js",
         "src/cf-api.js",
         "src/problem-rating.js",

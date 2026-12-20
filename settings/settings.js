@@ -4,41 +4,13 @@
   const KEY = "zenith-settings";
   const EXTRA_KEY = "zenith-tracker-extra";
   const TRACKER_CACHE_KEY = "zenith-tracker-cache";
-  const HANDLE_KEY = "zenith-cf-handle";
+  const HANDLE_KEY = "zenith-signed-in-handle";
   const PENDING_PERM_KEY = "zenith-pending-perm";
   const TRACKER_CACHE_MS = 15 * 60_000;
   const WEEK_S = 7 * 24 * 3600;
   const ONLINE_NOW_S = 300;
 
-  const DEFAULTS = {
-    toolbarIcon: "full",
-    contestReminders: false,
-    liveGraph: true,
-    standingsPerf: true,
-    standingsDelta: true,
-    standingsRank: true,
-    collegeStandings: true,
-    profileAnalytics: false,
-    ratingCompare: true,
-    solveStreak: true,
-    problemHelper: true,
-    hideTags: true,
-    problemRating: true,
-    showTimer: false,
-    timerAutoStart: true,
-    darkMode: false,
-    problemFilter: true,
-    friendsSubmissions: true,
-    customRun: true,
-    sendToEditor: true,
-    cphSubmit: false,
-    friendsColumn: false,
-    editorFocus: true,
-    hideListTag: true,
-    sharingan: false,
-    hackStandings: false,
-    friendsOnline: true
-  };
+  const DEFAULTS = { ...(globalThis.ZenithSettingsDefaults || {}) };
 
   const $ = (id) => document.getElementById(id);
   const storageGet = (keys) => new Promise((resolve) => {
@@ -70,6 +42,11 @@
       chrome.permissions.request(query, (ok) => resolve(!!ok));
     } catch { resolve(false); }
   });
+  // Firefox requires permissions.request() directly inside the user gesture, so write PENDING_PERM_KEY without awaiting it.
+  function requestPermissionNow(pendingMeta, query) {
+    storageSet({ [PENDING_PERM_KEY]: { ...pendingMeta, at: Date.now() } });
+    return permissionsRequest(query).finally(() => { storageRemove(PENDING_PERM_KEY); });
+  }
 
   $("version").textContent = `v${chrome.runtime.getManifest().version}`;
 
@@ -191,10 +168,8 @@
 
   for (const box of boxes) {
     box.addEventListener("change", async () => {
-      if (box.dataset.key === "contestReminders" && box.checked) {
-        await storageSet({ [PENDING_PERM_KEY]: { type: "notifications", at: Date.now() } });
-        const ok = await permissionsRequest({ permissions: ["notifications"] });
-        await storageRemove(PENDING_PERM_KEY);
+      if (box.dataset.key === "contestReminders" && box.checked && !hasNotifPermission) {
+        const ok = await requestPermissionNow({ type: "notifications" }, { permissions: ["notifications"] });
         if (!ok) {
           box.checked = false;
           settings.contestReminders = false;
@@ -219,9 +194,9 @@
       const on = !inside.every((b) => b.checked);
       const patch = {};
       if (on && inside.some((b) => b.dataset.key === "contestReminders")) {
-        await storageSet({ [PENDING_PERM_KEY]: { type: "notifications", at: Date.now() } });
-        const ok = await permissionsRequest({ permissions: ["notifications"] });
-        await storageRemove(PENDING_PERM_KEY);
+        const ok = hasNotifPermission
+          ? true
+          : await requestPermissionNow({ type: "notifications" }, { permissions: ["notifications"] });
         hasNotifPermission = ok;
         for (const b of inside) {
           const val = b.dataset.key === "contestReminders" ? ok : on;
@@ -362,15 +337,15 @@
 
   async function toggleContestRemind(contest, checked) {
     if (checked && !alertsActive()) {
-      await storageSet({ [PENDING_PERM_KEY]: { type: "notifications", at: Date.now() } });
-      const ok = await permissionsRequest({ permissions: ["notifications"] });
-      await storageRemove(PENDING_PERM_KEY);
-      if (!ok) {
-        saved("Notification permission not granted");
-        renderContestsAll();
-        return;
+      if (!hasNotifPermission) {
+        const ok = await requestPermissionNow({ type: "notifications" }, { permissions: ["notifications"] });
+        if (!ok) {
+          saved("Notification permission not granted");
+          renderContestsAll();
+          return;
+        }
+        hasNotifPermission = true;
       }
-      hasNotifPermission = true;
       await saveSettingsPatch({ contestReminders: true });
     }
     const next = {
@@ -611,10 +586,8 @@
       input.checked = !!contestPrefs.platforms[p.id] && grantedOrigins.has(p.id);
       input.addEventListener("change", async () => {
         if (input.checked) {
-          if (p.permissionOrigin && !(await permissionsContains({ origins: [p.permissionOrigin] }))) {
-            await storageSet({ [PENDING_PERM_KEY]: { type: "platform", platformId: p.id, at: Date.now() } });
-            const ok = await permissionsRequest({ origins: [p.permissionOrigin] });
-            await storageRemove(PENDING_PERM_KEY);
+          if (p.permissionOrigin && !grantedOrigins.has(p.id)) {
+            const ok = await requestPermissionNow({ type: "platform", platformId: p.id }, { origins: [p.permissionOrigin] });
             if (!ok) {
               input.checked = false;
               return;
@@ -685,7 +658,7 @@
         const doc = new DOMParser().parseFromString(html, "text/html");
         const link = doc.querySelector('#header a[href^="/profile/"], .lang-chooser a[href^="/profile/"]');
         const foundHandle = link ? decodeURIComponent(link.getAttribute("href").split("/profile/")[1] || "") : "";
-        if (foundHandle) {
+        if (foundHandle && foundHandle !== cfHandle) {
           cfHandle = foundHandle;
           storageSet({ [HANDLE_KEY]: foundHandle });
         }
@@ -754,9 +727,7 @@
     msgEl.hidden = true;
     if (e.target.checked) {
       if (!hasNotifPermission) {
-        await storageSet({ [PENDING_PERM_KEY]: { type: "notifications", at: Date.now() } });
-        const ok = await permissionsRequest({ permissions: ["notifications"] });
-        await storageRemove(PENDING_PERM_KEY);
+        const ok = await requestPermissionNow({ type: "notifications" }, { permissions: ["notifications"] });
         if (!ok) {
           e.target.checked = false;
           msgEl.textContent = "Notification permission was not granted.";

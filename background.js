@@ -328,13 +328,16 @@ function syncContestAlarms() {
     }
 
     const existing = await chrome.alarms.getAll();
-    await Promise.all(
-      existing
-        .filter((a) => a.name.startsWith(CONTEST_REMIND_PREFIX))
-        .map((a) => chrome.alarms.clear(a.name).catch(() => {}))
-    );
+    const existingRemind = new Map();
+    for (const a of existing) {
+      if (a.name.startsWith(CONTEST_REMIND_PREFIX)) existingRemind.set(a.name, a);
+    }
 
-    if (canNotify && prefs.notifyTimings.length > 0) {
+    const desired = new Map();
+    const alarmMeta = {};
+    const shouldSchedule = canNotify && prefs.notifyTimings.length > 0;
+
+    if (shouldSchedule) {
       const scheduled = new Map();
       for (const c of cachedList) {
         if (c.startTimeMs <= now) continue;
@@ -349,7 +352,6 @@ function syncContestAlarms() {
       }
 
       const ordered = [...scheduled.values()].sort((a, b) => a.startTimeMs - b.startTimeMs);
-      const alarmMeta = {};
       let count = 0;
 
       for (const c of ordered) {
@@ -358,20 +360,51 @@ function syncContestAlarms() {
         for (const leadMin of prefs.notifyTimings) {
           if (count >= MAX_CONTEST_ALARMS) break;
           const when = c.startTimeMs - leadMin * 60_000;
-          if (when > now + 2000) {
-            chrome.alarms.create(`${CONTEST_REMIND_PREFIX}${c.id}:${leadMin}`, { when });
-            scheduledAny = true;
-            count++;
+          const name = `${CONTEST_REMIND_PREFIX}${c.id}:${leadMin}`;
+          if (when > now + 2000 || existingRemind.has(name)) {
+            if (when > now - 15_000) {
+              desired.set(name, when);
+              scheduledAny = true;
+              count++;
+            }
           }
         }
         if (scheduledAny) alarmMeta[c.id] = c;
       }
 
-      await chrome.storage.local.set({ [ALARM_META_KEY]: alarmMeta });
+      const storedMeta = await chrome.storage.local.get([ALARM_META_KEY]);
+      const prevMeta = storedMeta?.[ALARM_META_KEY] || {};
+      if (JSON.stringify(prevMeta) !== JSON.stringify(alarmMeta)) {
+        await chrome.storage.local.set({ [ALARM_META_KEY]: alarmMeta });
+      }
+    }
 
-      const hasRefresh = existing.some((a) => a.name === CONTEST_REFRESH_ALARM);
+    // Clear only alarms that are no longer wanted (never drop an imminent alarm due within 5s).
+    const toClear = [];
+    for (const [name, alarm] of existingRemind) {
+      if (desired.has(name)) continue;
+      const parsed = parseReminderAlarmName(name);
+      const isMuted = parsed && !!prefs.mutedContests[parsed.contestId];
+      const imminent = canNotify && !isMuted && alarm.scheduledTime >= now - 15_000 && alarm.scheduledTime <= now + 5_000;
+      if (!imminent) toClear.push(name);
+    }
+    if (toClear.length) {
+      await Promise.all(toClear.map((name) => chrome.alarms.clear(name).catch(() => {})));
+    }
+
+    // Create only missing alarms or alarms whose scheduled time shifted by >5s.
+    for (const [name, when] of desired) {
+      const prev = existingRemind.get(name);
+      if (prev && Math.abs(prev.scheduledTime - when) <= 5_000) continue;
+      if (when > now + 2000) {
+        chrome.alarms.create(name, { when });
+      }
+    }
+
+    const hasRefresh = existing.some((a) => a.name === CONTEST_REFRESH_ALARM);
+    if (shouldSchedule) {
       if (!hasRefresh) chrome.alarms.create(CONTEST_REFRESH_ALARM, { periodInMinutes: 60 });
-    } else {
+    } else if (hasRefresh) {
       chrome.alarms.clear(CONTEST_REFRESH_ALARM).catch(() => {});
     }
   });
@@ -568,7 +601,6 @@ if (typeof chrome !== "undefined") {
   if (chrome.storage?.local) {
     syncCphPolling();
     syncActionPopup();
-    syncContestAlarms();
   }
 
   chrome.runtime?.onMessage?.addListener((message, sender, reply) => {

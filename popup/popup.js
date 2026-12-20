@@ -9,35 +9,7 @@
   const PENDING_PERM_KEY = "zenith-pending-perm";
   const ONLINE_NOW_S = 5 * 60;
 
-  const DEFAULTS = {
-    toolbarIcon: "full",
-    contestReminders: false,
-    liveGraph: true,
-    standingsPerf: true,
-    standingsDelta: true,
-    standingsRank: true,
-    collegeStandings: true,
-    profileAnalytics: false,
-    ratingCompare: true,
-    solveStreak: true,
-    problemHelper: true,
-    hideTags: true,
-    problemRating: true,
-    showTimer: false,
-    timerAutoStart: true,
-    darkMode: false,
-    problemFilter: true,
-    friendsSubmissions: true,
-    customRun: true,
-    sendToEditor: true,
-    cphSubmit: false,
-    friendsColumn: false,
-    editorFocus: true,
-    hideListTag: true,
-    sharingan: false,
-    hackStandings: false,
-    friendsOnline: true
-  };
+  const DEFAULTS = { ...(globalThis.ZenithSettingsDefaults || {}) };
 
   const $ = (id) => document.getElementById(id);
   const storageGet = (keys) => new Promise((resolve) => {
@@ -78,6 +50,11 @@
       chrome.permissions.request(query, (ok) => resolve(!!ok));
     } catch { resolve(false); }
   });
+  // Firefox requires permissions.request() directly inside the user gesture, so write PENDING_PERM_KEY without awaiting it.
+  function requestPermissionNow(pendingMeta, query) {
+    storageSet({ [PENDING_PERM_KEY]: { ...pendingMeta, at: Date.now() } });
+    return permissionsRequest(query).finally(() => { storageRemove(PENDING_PERM_KEY); });
+  }
 
   const isDarkTheme = () => window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   const DARK_BANDS = [
@@ -185,14 +162,14 @@
 
   async function toggleContestRemind(contest, enabled) {
     if (enabled && !alertsActive()) {
-      await storageSet({ [PENDING_PERM_KEY]: { type: "notifications", at: Date.now() } });
-      const ok = await permissionsRequest({ permissions: ["notifications"] });
-      await storageRemove(PENDING_PERM_KEY);
-      if (!ok) {
-        renderActiveTab();
-        return;
+      if (!hasNotifPermission) {
+        const ok = await requestPermissionNow({ type: "notifications" }, { permissions: ["notifications"] });
+        if (!ok) {
+          renderActiveTab();
+          return;
+        }
+        hasNotifPermission = true;
       }
-      hasNotifPermission = true;
       await saveSetting("contestReminders", true);
     }
     const next = {
@@ -833,7 +810,7 @@
     } else if (activeTabName === "friends") {
       link.textContent = "Manage friends ↗";
     } else {
-      link.textContent = "All 27 features ↗";
+      link.textContent = `All ${Object.keys(DEFAULTS).length} features ↗`;
     }
   }
 

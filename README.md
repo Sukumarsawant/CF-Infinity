@@ -80,7 +80,7 @@ These live in the problemset sidebar, in the same style as Codeforces' own boxes
 
 <p align="center"><img src="docs/tracker.png" alt="The friends tracker page with sample handles" width="760"></p>
 
-Click the CF Infinity icon and **Open friends tracker**. You choose who to track: add handles one by one, or press **Import Codeforces friends** (CF Infinity warns you first, since a long list gets messy). It never reads your friends list on its own. For each handle it shows the rating in its rank colour, the last rated contest and its change, problems solved in the last 7 days, and when they were last seen online. The table appears at once and the activity columns fill in one handle at a time. **Reset list** deletes every handle, after asking.
+Click the CF Infinity icon and open the **Friends** tab. You choose who to track: add handles one by one, or press **Import Codeforces friends** (CF Infinity warns you first, since a long list gets messy). It never reads your friends list on its own. For each handle it shows the rating in its rank colour, the last rated contest and its change, problems solved in the last 7 days, and when they were last seen online. The table appears at once and the activity columns fill in one handle at a time. **Reset list** deletes every handle, after asking.
 
 On every problem page, the **Friends' submissions** box lists the tracked handles that solved it (earliest first, each with a link to the accepted solution), and shows the latest attempt of someone who tried but didn't solve it. A **+** adds a handle from the box.
 
@@ -200,9 +200,8 @@ By default, clicking the CF Infinity toolbar icon opens the full Settings page. 
 - `src/profile.js`, `src/rating-compare.js`: profile analytics, solve streak and compare users
 - `src/custom-run.js`: the code editor's Run and Submit; `src/vendor/codemirror.js` is the editor itself, built from `editor-src/`
 - `src/problem.js`, `src/problem-rating.js`, `src/verdict-watch.js`, `src/editor.js`, `src/cph-submit.js`, `offscreen/` and `background.js`: the problem helper, problem ratings, send to editor, submit from editor, and contest reminder alarms
-- `src/contests.js` and `popup/`: the multi-platform contest fetcher, parsers, and toolbar popup timeline
-- `tracker/`: the friends tracker page
-- `settings/`: the settings page
+- `src/contests.js` and `popup/`: the multi-platform contest fetcher, parsers, and toolbar popup
+- `settings/`: the unified settings page (Features, Contests, and Friends tabs)
 - `styles.css`: layout of everything above (colours come from the Codeforces page)
 - `icons/`: the logo and its smaller sizes, and the Sharingan eye
 - `docs/`: the screenshots on this page
