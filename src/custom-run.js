@@ -95,8 +95,17 @@
   // Cloudflare marks these replies with the cf-mitigated: challenge header; the page text is the fallback.
   const isChallenge = (response, text) => response.headers.get("cf-mitigated") === "challenge" ||
     ((response.status === 403 || response.status === 503) && /just a moment|cf[-_]chl|challenge-platform|cf-turnstile/i.test(text));
-  const CHALLENGE_MSG = "Codeforces is showing its \"Just a moment...\" security check, so it didn't take the run. " +
-    "Open or reload a Codeforces page, wait until the check passes, then press Run again.";
+  // The first time, passing the check on a page usually fixes it. If it shows again soon after, Codeforces is
+  // checking these runs themselves, so point to its own Custom test page or a later try instead.
+  let lastChallengeAt = 0;
+  const challengeError = () => {
+    const again = Date.now() - lastChallengeAt < 10 * 60_000;
+    lastChallengeAt = Date.now();
+    return Object.assign(new Error(again
+      ? "Codeforces is still showing its security check for runs. Run the code on Codeforces' own Custom test page, or try again in a few minutes."
+      : "Codeforces is showing its \"Just a moment...\" security check, so it didn't take the run. Open or reload a Codeforces page, wait until the check passes, then press Run again."),
+    { challenge: true, again });
+  };
   // Readable text of an HTML reply: style and script blocks dropped, so no CSS ends up in the message.
   const replyText = (text) => {
     try {
@@ -149,8 +158,10 @@
     const text = await response.text();
     let data;
     try { data = JSON.parse(text); } catch {
-      if (isChallenge(response, text)) throw Object.assign(new Error(CHALLENGE_MSG), { challenge: true });
-      const err = new Error(/enter|login/i.test(text) && !/logout/i.test(text) ? "Sign in to Codeforces to run code." : "Codeforces didn't accept the run.");
+      if (isChallenge(response, text)) throw challengeError();
+      // Signed out: say so plainly, without the sign-in page's menu text.
+      if (/enter|login/i.test(text) && !/logout/i.test(text)) throw new Error("Sign in to Codeforces to run code.");
+      const err = new Error("Codeforces didn't accept the run.");
       const said = replyText(text);
       err.raw = `HTTP ${response.status}${said ? `: ${said}` : ""}`;
       throw err;
@@ -540,8 +551,8 @@
     const busy = (on) => { runBtn.disabled = allBtn.disabled = on; stopBtn.hidden = !on; stop = on ? { stopped: false } : null; };
     stopBtn.addEventListener("click", () => { if (stop) stop.stopped = true; stopBtn.hidden = true; });
     // Under a "Just a moment" message: a link that opens Codeforces' Custom test page in a new tab to pass the check.
-    const checkLink = () => {
-      const a = el("a", "zenith-verdict-link", "Open Codeforces to pass the check →");
+    const checkLink = (again) => {
+      const a = el("a", "zenith-verdict-link", again ? "Open Codeforces' Custom test page →" : "Open Codeforces to pass the check →");
       a.href = customTestPage; a.target = "_blank"; a.rel = "noopener";
       return a;
     };
@@ -561,7 +572,7 @@
         if (want != null) status.classList.add(Z.sameOutput(r.output, want) ? "zenith-ok" : "zenith-warn");
       } catch (error) {
         status.textContent = error.raw ? `${error.message}\nCodeforces replied: ${error.raw}` : error.message;
-        if (error.challenge) status.append(document.createElement("br"), checkLink());
+        if (error.challenge) status.append(document.createElement("br"), checkLink(error.again));
         if (!error.stopped) status.classList.add("zenith-warn");
       } finally { busy(false); }
     }
@@ -587,7 +598,7 @@
             }
           } catch (error) {
             row.textContent = `Sample ${i + 1}: ${error.message}${error.raw ? ` (Codeforces replied: ${error.raw})` : ""}`;
-            if (error.challenge) row.append(" ", checkLink());
+            if (error.challenge) row.append(" ", checkLink(error.again));
             if (!error.stopped) row.classList.add("zenith-warn");
             break;
           }
