@@ -91,6 +91,29 @@
 
   const csrf = () => document.querySelector('meta[name="X-Csrf-Token"]')?.content || document.querySelector('input[name="csrf_token"]')?.value || "";
   const cookie = (name) => (document.cookie.split("; ").find((c) => c.startsWith(`${name}=`)) || "").slice(name.length + 1);
+  // Cloudflare's "Just a moment..." check. A background request can't pass it; only a page you open can.
+  // Cloudflare marks these replies with the cf-mitigated: challenge header; the page text is the fallback.
+  const isChallenge = (response, text) => response.headers.get("cf-mitigated") === "challenge" ||
+    ((response.status === 403 || response.status === 503) && /just a moment|cf[-_]chl|challenge-platform|cf-turnstile/i.test(text));
+  // The first time, passing the check on a page usually fixes it. If it shows again soon after, Codeforces is
+  // checking these runs themselves, so point to its own Custom test page or a later try instead.
+  let lastChallengeAt = 0;
+  const challengeError = () => {
+    const again = Date.now() - lastChallengeAt < 10 * 60_000;
+    lastChallengeAt = Date.now();
+    return Object.assign(new Error(again
+      ? "Codeforces is still showing its security check for runs. Run the code on Codeforces' own Custom test page, or try again in a few minutes."
+      : "Codeforces is showing its \"Just a moment...\" security check, so it didn't take the run. Open or reload a Codeforces page, wait until the check passes, then press Run again."),
+    { challenge: true, again });
+  };
+  // Readable text of an HTML reply: style and script blocks dropped, so no CSS ends up in the message.
+  const replyText = (text) => {
+    try {
+      const doc = new DOMParser().parseFromString(text, "text/html");
+      doc.querySelectorAll("style, script, noscript, svg").forEach((n) => n.remove());
+      return (doc.body?.textContent || doc.title || "").replace(/\s+/g, " ").trim().slice(0, 200);
+    } catch { return ""; }
+  };
   // Codeforces' pages add _tta (worked out from the 39ce7 cookie), ftaa and bfaa to the forms they post.
   Z.tta = (value) => {
     let t = 0;
@@ -115,7 +138,9 @@
     const saved = await Z.loadStore(LANGS_KEY);
     if (saved && Date.now() - saved.at < 24 * 3600_000 && saved.list?.length) return saved.list;
     try {
-      const html = await (await fetch(customTestPage, { credentials: "include" })).text();
+      const page = await fetch(customTestPage, { credentials: "include" });
+      const html = await page.text();
+      if (isChallenge(page, html)) return FALLBACK_LANGS;
       const doc = new DOMParser().parseFromString(html, "text/html");
       const list = [...doc.querySelectorAll('select[name="programTypeId"] option')].map((o) => [o.value, o.textContent.trim()]).filter(([v]) => v);
       if (list.length) { Z.saveStore(LANGS_KEY, { at: Date.now(), list }); return list; }
@@ -133,8 +158,12 @@
     const text = await response.text();
     let data;
     try { data = JSON.parse(text); } catch {
-      const err = new Error(/enter|login/i.test(text) && !/logout/i.test(text) ? "Sign in to Codeforces to run code." : "Codeforces didn't accept the run.");
-      err.raw = `HTTP ${response.status}: ${text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300)}`;
+      if (isChallenge(response, text)) throw challengeError();
+      // Signed out: say so plainly, without the sign-in page's menu text.
+      if (/enter|login/i.test(text) && !/logout/i.test(text)) throw new Error("Sign in to Codeforces to run code.");
+      const err = new Error("Codeforces didn't accept the run.");
+      const said = replyText(text);
+      err.raw = `HTTP ${response.status}${said ? `: ${said}` : ""}`;
       throw err;
     }
     // Codeforces names field errors like "error__source"; surface the first one in plain words.
@@ -521,6 +550,12 @@
     let stop = null;
     const busy = (on) => { runBtn.disabled = allBtn.disabled = on; stopBtn.hidden = !on; stop = on ? { stopped: false } : null; };
     stopBtn.addEventListener("click", () => { if (stop) stop.stopped = true; stopBtn.hidden = true; });
+    // Under a "Just a moment" message: a link that opens Codeforces' Custom test page in a new tab to pass the check.
+    const checkLink = (again) => {
+      const a = el("a", "zenith-verdict-link", again ? "Open Codeforces' Custom test page →" : "Open Codeforces to pass the check →");
+      a.href = customTestPage; a.target = "_blank"; a.rel = "noopener";
+      return a;
+    };
     async function runOne() {
       if (!code.value.trim()) { status.textContent = "Write some code first."; return; }
       busy(true);
@@ -537,6 +572,7 @@
         if (want != null) status.classList.add(Z.sameOutput(r.output, want) ? "zenith-ok" : "zenith-warn");
       } catch (error) {
         status.textContent = error.raw ? `${error.message}\nCodeforces replied: ${error.raw}` : error.message;
+        if (error.challenge) status.append(document.createElement("br"), checkLink(error.again));
         if (!error.stopped) status.classList.add("zenith-warn");
       } finally { busy(false); }
     }
@@ -562,6 +598,7 @@
             }
           } catch (error) {
             row.textContent = `Sample ${i + 1}: ${error.message}${error.raw ? ` (Codeforces replied: ${error.raw})` : ""}`;
+            if (error.challenge) row.append(" ", checkLink(error.again));
             if (!error.stopped) row.classList.add("zenith-warn");
             break;
           }
@@ -595,6 +632,10 @@
         if (!handle) throw Object.assign(new Error("fallback"), { fallback: true });
         showVerdict("wait", "Submitting…", "");
         const response = await fetch(form.action, { method: "POST", credentials: "include", body: new FormData(form) });
+        if (response.status >= 400 && isChallenge(response, await response.clone().text())) {
+          showVerdict("bad", "Codeforces is showing its security check", "Nothing was submitted. Open the Submit page, wait until the \"Just a moment...\" check passes, then submit again.", { href: form.action.split("?")[0], text: "Open Submit page →" });
+          return;
+        }
         if (response.status >= 400) { showVerdict("bad", "Codeforces didn't accept it", `It replied HTTP ${response.status}. Nothing was submitted; try the Submit page.`, { href: form.action.split("?")[0], text: "Open Submit page →" }); return; }
         sentTo = response.url;
         const html = await response.text();
