@@ -216,3 +216,9 @@ Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setu
 ## Credits
 
 [Carrot](https://github.com/meooow25/carrot) for the rating prediction, [CPH](https://github.com/agrawal-d/cph) and [CPH Submit](https://github.com/agrawal-d/cph-submit) for direct editor submission (see `THIRD_PARTY_NOTICES.md`), Dark Reader for the idea behind dark mode, [CF Stopwatch](https://github.com/pratikrkcha/CF-Stopwatch) by [@pratikrkcha](https://github.com/pratikrkcha) for the idea of checking the Codeforces API while the problem timer runs, so a solution sent from another device still stops it (our timer is written separately and takes no code from it), and the Codeforces community extensions that inspired the rest: CF GetRating, Competitive Companion and others.
+
+## Sponsers
+
+![Exa logo](https://exa.imgix.net/site/brand/exa-mark-email.png)
+
+Sponsored by **Exa**, the search engine for AI. [Try Exa Search →](<https://exa.ai/?utm_source=github&utm_medium=readme&utm_campaign=oss_builder_grant&utm_content=oss_bdb33c181e0d638901a8aae4c6b09be5>)
